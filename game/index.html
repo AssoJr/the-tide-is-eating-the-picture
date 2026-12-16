@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>THE TIDE IS EATING THE PICTURE: 144 Shores, 1,440 Differences, Every Find Raises the Water</title>
+<title>THE TIDE IS EATING THE PICTURE: 288 Shores, 2,880 Differences, 6 Modes, Every Find Raises the Water</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -59,7 +59,7 @@
   canvas.shore { display: block; width: 100%; height: 512px; border-radius: 12px; cursor: crosshair;
                  border: 2px solid rgba(94,200,230,.5); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
   /* ---------- bottom bar: tide meter + controls ---------- */
-  #bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; height: 62px; }
+  #bottom { display: flex; align-items: center; gap: 8px; margin-top: 10px; height: 62px; }
   #tide-box { flex: 1; background: rgba(3,24,36,.7); border: 1px solid rgba(94,200,230,.5);
               border-radius: 12px; padding: 7px 12px 9px; }
   #tide-head { display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -72,9 +72,9 @@
   #tide-fill { height: 100%; width: 0%; transition: width .45s ease;
                background: repeating-linear-gradient(115deg, #1b9bc4 0 14px, #35c4e8 14px 28px, #0e7ba6 28px 42px); }
   #tide-pct { color: #7fe3ff; }
-  button { font-family: inherit; font-size: 13.5px; font-weight: bold; color: #eaf6fb; cursor: pointer;
+  button { font-family: inherit; font-size: 12.5px; font-weight: bold; color: #eaf6fb; cursor: pointer;
            background: linear-gradient(180deg, #14617f, #0d4560); border: 1px solid rgba(127,227,255,.6);
-           border-radius: 10px; padding: 9px 13px; white-space: nowrap; }
+           border-radius: 10px; padding: 8px 10px; white-space: nowrap; }
   button:hover { filter: brightness(1.18); }
   button:disabled { opacity: .38; cursor: default; filter: none; }
   button.mode.on { background: linear-gradient(180deg, #e0a52e, #b97e14); color: #231600;
@@ -98,15 +98,15 @@
 <div id="app">
   <aside id="side">
     <h1>THE <span class="tide-word">TIDE</span> IS EATING THE PICTURE</h1>
-    <div class="sub">144 shores &middot; 1,440 differences.<br>Every find raises the water.</div>
+    <div class="sub">288 shores &middot; 2,880 differences.<br>6 modes &mdash; every find raises the water.</div>
     <div id="total-box">
-      <div id="total-label">Found <span id="total-found">0</span> / 1,440</div>
+      <div id="total-label">Found <span id="total-found">0</span> / 2,880</div>
       <div class="bar"><div id="total-bar"></div></div>
     </div>
     <div id="coasts"></div>
     <div class="legend">
-      <b>Find = tide +7%</b> in BOTH pictures.<br>
-      <b>Wrong click = +12%.</b> Low finds before they drown earn a <b>RESCUE</b> bonus; finds already underwater earn <b>DEEP FIND</b>.<br>
+      <b>Find = tide +7%</b> in BOTH pictures (<b>Fever +10%</b>, +2s, score &times;2).<br>
+      <b>Wrong click = +12%.</b> Low finds before they drown earn <b>RESCUE</b>; underwater finds earn <b>DEEP FIND</b> (<b>Rescue Run: tide starts 55%, bonuses &times;2, 5 pumps</b>).<br>
       Keys: arrows + Enter, <b>H</b> hint, <b>Space</b> pump, <b>P</b> pause, <b>M</b> mute.
     </div>
   </aside>
@@ -119,6 +119,9 @@
       <div class="pill">Streak <b id="hud-streak">0</b></div>
       <div class="pill">Time <b id="hud-time">0:00</b></div>
       <div class="pill" id="hud-stars">&#9734;&#9734;&#9734;</div>
+      <button id="btn-pause" title="Pause (P)">&#10073;&#10073;</button>
+      <button id="btn-mute" title="Mute (M)">&#128266;</button>
+      <button id="btn-next" title="Next shore">Next &#9654;</button>
     </div>
     <div id="stage">
       <div class="panel">
@@ -141,10 +144,9 @@
       <button class="mode on" data-mode="campaign">Campaign</button>
       <button class="mode" data-mode="daily">Daily Shore</button>
       <button class="mode" data-mode="blitz">Blitz 90s</button>
+      <button class="mode" data-mode="fever">Fever 60s</button>
+      <button class="mode" data-mode="rescue">Rescue Run</button>
       <button class="mode" data-mode="zen">Zen</button>
-      <button id="btn-pause" title="Pause (P)">&#10073;&#10073;</button>
-      <button id="btn-mute" title="Mute (M)">&#128266;</button>
-      <button id="btn-next" title="Next shore">Next &#9654;</button>
     </div>
   </div>
 </div>
@@ -160,17 +162,22 @@
 "use strict";
 /* ================================================================
    THE TIDE IS EATING THE PICTURE
-   12 coasts x 12 shores = 144 scenes, 10 differences each = 1,440.
+   12 coasts x 24 shores = 288 scenes, 10 differences each = 2,880.
    Twist: every find raises the tide +7% in BOTH pictures, a wrong
    click +12%. The water climbs from the bottom and drowns the low
    rows first, so the ORDER you hunt in is the strategy: rescue the
    low differences before they sink, or spend one of 3 pumps (-30%).
+   6 modes: Campaign, Daily Shore, Blitz 90s, Fever 60s (find = +2s,
+   tide +10%, score x2), Rescue Run (tide starts at 55%, 5 pumps,
+   rescue/deep bonuses x2, timer counts up, no timer loss), Zen.
    All art is procedural canvas vector drawing. No network, no
    external images, no external fonts.
    ================================================================ */
 const W = 500, H = 512;                 // internal canvas size (each picture)
-const SCENES_PER_COAST = 12, DIFFS_PER_SCENE = 10;
+const SCENES_PER_COAST = 24, DIFFS_PER_SCENE = 10;
 const FIND_TIDE = 7, WRONG_TIDE = 12, PUMP_DROP = 30;
+const FEVER_TIDE = 10, FEVER_SECONDS = 60, FEVER_FIND_SECONDS = 2;
+const RESCUE_START_TIDE = 55, RESCUE_PUMPS = 5;
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -205,8 +212,8 @@ const COASTS = [
   { name: "Golden Dunes",     sky: ["#ffdf8e", "#ffab4a"], sun: "#fff8d6", sunY: .32, sand: "#f7cf7d", sandD: "#eab154", water: "#2b9db3", deep: "#177186", backdrop: "dunes",    dot: "#ffab4a", fav: ["windmill","kite","sandcastle","chair","umbrella","wheel"], night: false },
   { name: "Eclipse Reef",     sky: ["#2a2440", "#5e4a72"], sun: "#f5eeda", sunY: .18, sand: "#9a8aa8", sandD: "#7c6c8c", water: "#274b73", deep: "#162f4f", backdrop: "eclipse",  dot: "#b8a2d9", fav: ["telescope","coral","starfish","treasure","anchor","shell"], night: true },
 ];
-const TOTAL_SCENES = COASTS.length * SCENES_PER_COAST;   // 144
-const TOTAL_DIFFS = TOTAL_SCENES * DIFFS_PER_SCENE;      // 1,440
+const TOTAL_SCENES = COASTS.length * SCENES_PER_COAST;   // 288
+const TOTAL_DIFFS = TOTAL_SCENES * DIFFS_PER_SCENE;      // 2,880
 
 /* 42 vector prop types. Sky props fly; the rest sit on the shore. */
 const SKY_PROPS = ["kite", "gull", "balloon"];
@@ -711,14 +718,14 @@ const sfx = {
 
 /* ---------------- game state + persistence ---------------- */
 const store = {
-  load() { try { return JSON.parse(localStorage.getItem("tide-picture-v1")) || {}; } catch (e) { return {}; } },
-  save() { try { localStorage.setItem("tide-picture-v1",
+  load() { try { return JSON.parse(localStorage.getItem("tide-picture-v2")) || {}; } catch (e) { return {}; } },
+  save() { try { localStorage.setItem("tide-picture-v2",
     JSON.stringify({ done: state.done, stars: state.stars, best: state.best })); } catch (e) {} },
 };
 const saved = store.load();
 const state = {
   mode: "campaign", scene: null, tide: 0, pumps: 3, hints: 3,
-  score: 0, streak: 0, wrong: 0, elapsed: 0, blitzLeft: 90,
+  score: 0, streak: 0, wrong: 0, elapsed: 0, blitzLeft: 90, feverLeft: FEVER_SECONDS,
   paused: false, muted: false, over: false, fast: false,
   done: saved.done || {}, stars: saved.stars || {}, best: saved.best || 0,
   hintProp: null, hintUntil: 0, wrongMark: null,
@@ -742,12 +749,15 @@ function toast(msg) {
 function fmtTime(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function refreshHUD() {
   const sc = state.scene, f = foundCount(), tot = totalFound();
-  $("hud-scene").textContent = sc.coast.name + " · Shore " + (sc.shore + 1) + "/12" +
-    (state.mode === "daily" ? " · Daily" : state.mode === "blitz" ? " · Blitz" : state.mode === "zen" ? " · Zen" : "");
+  $("hud-scene").textContent = sc.coast.name + " · Shore " + (sc.shore + 1) + "/" + SCENES_PER_COAST +
+    (state.mode === "daily" ? " · Daily" : state.mode === "blitz" ? " · Blitz" :
+     state.mode === "fever" ? " · Fever" : state.mode === "rescue" ? " · Rescue" :
+     state.mode === "zen" ? " · Zen" : "");
   $("hud-found").innerHTML = "Found " + f + "/10 · <span class=\"left\">" + (10 - f) + " left</span>";
   $("hud-score").textContent = state.score.toLocaleString("en-US");
   $("hud-streak").textContent = state.streak;
-  $("hud-time").textContent = state.mode === "blitz" ? fmtTime(state.blitzLeft) : fmtTime(state.elapsed);
+  $("hud-time").textContent = state.mode === "blitz" ? fmtTime(state.blitzLeft)
+    : state.mode === "fever" ? fmtTime(state.feverLeft) : fmtTime(state.elapsed);
   const st = state.stars[sc.id] || 0;
   $("hud-stars").innerHTML = "★★★".slice(0, st) + "☆☆☆".slice(0, 3 - st);
   $("total-found").textContent = tot.toLocaleString("en-US");
@@ -755,10 +765,12 @@ function refreshHUD() {
   $("tide-pct").textContent = Math.round(state.tide) + "%";
   $("tide-fill").style.width = clamp(state.tide, 0, 100) + "%";
   $("tide-warn").textContent = state.mode === "zen" ? "Zen: the water holds its breath — no tide"
+    : state.mode === "fever" ? "Fever: find = +2s, tide +10%, score ×2"
+    : state.mode === "rescue" ? "Rescue Run: bonuses ×2, 5 pumps, no timer loss"
     : state.tide >= 70 ? "the shore is nearly eaten — pump, or find them underwater"
     : state.tide >= 42 ? "the low rows are underwater — DEEP FIND bonus down there"
     : "the bottom row drowns first — hunt low, or pump";
-  $("btn-pump").innerHTML = "🌊 Pump ×" + state.pumps + " (−30%)";
+  $("btn-pump").innerHTML = "🌊 Pump ×" + state.pumps;
   $("btn-pump").disabled = state.pumps <= 0 || state.tide <= 0 || state.mode === "zen";
   $("btn-hint").textContent = "Hint ×" + state.hints;
   $("btn-hint").disabled = state.hints <= 0;
@@ -775,8 +787,8 @@ function buildCoastList() {
     row.className = "coast" + (state.scene && state.scene.coastIdx === ci ? " active" : "");
     row.innerHTML = "<span class=\"dot\" style=\"background:" + coast.dot + "\"></span>" +
       "<span class=\"nm\">" + coast.name + "</span>" +
-      "<span class=\"mini\"><div style=\"width:" + (doneN / 12 * 100) + "%\"></div></span>" +
-      "<span class=\"ct\">" + doneN + "/12</span>";
+      "<span class=\"mini\"><div style=\"width:" + (doneN / SCENES_PER_COAST * 100) + "%\"></div></span>" +
+      "<span class=\"ct\">" + doneN + "/" + SCENES_PER_COAST + "</span>";
     row.title = "Sail to " + coast.name;
     row.onclick = () => {
       let target = ci * SCENES_PER_COAST;
@@ -791,7 +803,9 @@ function buildCoastList() {
 /* ---------------- scene flow + the one true click path ---------------- */
 function startScene(sceneId) {
   state.scene = genScene(((sceneId % TOTAL_SCENES) + TOTAL_SCENES) % TOTAL_SCENES);
-  state.tide = 0; state.pumps = 3; state.hints = 3; state.streak = 0;
+  state.tide = state.mode === "rescue" ? RESCUE_START_TIDE : 0;
+  state.pumps = state.mode === "rescue" ? RESCUE_PUMPS : 3;
+  state.hints = 3; state.streak = 0;
   state.wrong = 0; state.elapsed = 0; state.over = false; state.paused = false;
   state.hintProp = null; state.wrongMark = null;
   $("overlay").style.display = "none";
@@ -819,11 +833,16 @@ function markAt(x, y, after) {
     best.diff.found = true;
     state.streak++;
     const submerged = isSubmerged(best), low = isLow(best);
+    const bonusMul = state.mode === "rescue" ? 2 : 1;   // Rescue Run: bonuses x2
     let pts = 100 + state.streak * 10, tag = "";
-    if (submerged) { pts += 200; tag = "DEEP FIND +200"; }
-    else if (low && state.tide >= 14) { pts += 150; tag = "RESCUED +150"; }
+    if (submerged) { pts += 200 * bonusMul; tag = "DEEP FIND +" + 200 * bonusMul; }
+    else if (low && state.tide >= 14) { pts += 150 * bonusMul; tag = "RESCUED +" + 150 * bonusMul; }
+    if (state.mode === "fever") {                       // Fever: score x2, +2s, tide +10%
+      pts *= 2; state.feverLeft += FEVER_FIND_SECONDS;
+      tag = (tag ? tag + " · " : "") + "FEVER ×2 +2s";
+    }
     state.score += pts;
-    raiseTide(FIND_TIDE);
+    raiseTide(state.mode === "fever" ? FEVER_TIDE : FIND_TIDE);
     if (!state.fast) {
       if (tag) { toast(tag + " — " + best.type + " (" + best.diff.kind + ") · tide now " + Math.round(state.tide) + "%"); sfx.rescue(); }
       else sfx.find(state.streak);
@@ -842,7 +861,8 @@ function markAt(x, y, after) {
 }
 function completeScene() {
   const sc = state.scene;
-  const timeBonus = state.mode === "blitz" ? 0 : Math.max(0, 300 - Math.floor(state.elapsed) * 2);
+  const timeBonus = (state.mode === "blitz" || state.mode === "fever") ? 0
+    : Math.max(0, 300 - Math.floor(state.elapsed) * 2);
   const dryBonus = Math.round((100 - state.tide) * 2);
   state.score += 250 + timeBonus + dryBonus;
   let stars = 1;
@@ -855,12 +875,14 @@ function completeScene() {
   if (state.fast) { state.over = true; return; }
   sfx.win();
   const allDone = Object.keys(state.done).length >= TOTAL_SCENES;
-  $("ov-title").textContent = allDone ? "ALL 144 SHORES SAVED!" :
-    state.mode === "blitz" ? "Shore cleared — keep going!" : "Shore saved from the tide!";
+  $("ov-title").textContent = allDone ? "ALL 288 SHORES SAVED!" :
+    (state.mode === "blitz" || state.mode === "fever") ? "Shore cleared — keep going!" :
+    state.mode === "rescue" ? "Shore rescued from the deep!" : "Shore saved from the tide!";
   $("ov-stars").innerHTML = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
-  $("ov-text").innerHTML = sc.coast.name + " shore " + (sc.shore + 1) + " complete in " + fmtTime(state.elapsed) +
+  $("ov-text").innerHTML = sc.coast.name + " shore " + (sc.shore + 1) + "/" + SCENES_PER_COAST +
+    " complete in " + fmtTime(state.elapsed) +
     " with the tide at " + Math.round(state.tide) + "%.<br>Score <b>" + state.score.toLocaleString("en-US") +
-    "</b> · total found <b>" + totalFound().toLocaleString("en-US") + " / 1,440</b>" +
+    "</b> · total found <b>" + totalFound().toLocaleString("en-US") + " / 2,880</b>" +
     (allDone ? "<br>Every difference on every coast — the picture is whole again." : "");
   $("ov-btn").textContent = allDone ? "Sail again ↺" : "Next shore ▶";
   $("overlay").style.display = "flex";
@@ -892,6 +914,13 @@ function setMode(mode) {
     state.blitzLeft = 90; state.score = 0;
     startScene(state.scene ? state.scene.id : 0);
     toast("Blitz: 90 seconds, as many differences as you can");
+  } else if (mode === "fever") {
+    state.feverLeft = FEVER_SECONDS; state.score = 0;
+    startScene(state.scene ? state.scene.id : 0);
+    toast("Fever: 60 seconds — every find buys +2s, tide +10%, score ×2");
+  } else if (mode === "rescue") {
+    startScene(state.scene ? state.scene.id : 0);
+    toast("Rescue Run: tide starts at 55%, 5 pumps, bonuses ×2, no timer loss");
   } else if (mode === "zen") {
     startScene(state.scene ? state.scene.id : 0);
     toast("Zen: no tide, no pressure — just the shore");
@@ -939,7 +968,8 @@ $("btn-pause").onclick = togglePause;
 $("btn-mute").onclick = toggleMute;
 $("btn-next").onclick = () => startScene(state.scene.id + 1);
 $("ov-btn").onclick = () => {
-  if (state.mode === "blitz" && state.blitzLeft > 0) startScene(state.scene.id + 1);
+  if (state.mode === "blitz" && state.blitzLeft <= 0) setMode("blitz");
+  else if (state.mode === "fever" && state.feverLeft <= 0) setMode("fever");
   else startScene(state.scene.id + 1);
 };
 document.querySelectorAll("button.mode").forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -958,8 +988,21 @@ function tick(now) {
         $("ov-stars").innerHTML = "★★★";
         $("ov-text").innerHTML = "90 seconds against the tide. Final score <b>" +
           state.score.toLocaleString("en-US") + "</b> · total found <b>" +
-          totalFound().toLocaleString("en-US") + " / 1,440</b>.";
+          totalFound().toLocaleString("en-US") + " / 2,880</b>.";
         $("ov-btn").textContent = "Blitz again ▶";
+        $("overlay").style.display = "flex";
+      }
+    }
+    if (state.mode === "fever") {
+      state.feverLeft -= dt;
+      if (state.feverLeft <= 0) {
+        state.feverLeft = 0; state.over = true;
+        $("ov-title").textContent = "Fever over!";
+        $("ov-stars").innerHTML = "★★★";
+        $("ov-text").innerHTML = "The tide took the clock. Final score <b>" +
+          state.score.toLocaleString("en-US") + "</b> · total found <b>" +
+          totalFound().toLocaleString("en-US") + " / 2,880</b>.";
+        $("ov-btn").textContent = "Fever again ▶";
         $("overlay").style.display = "flex";
       }
     }
@@ -971,7 +1014,7 @@ function tick(now) {
 
 /* ---------------- screenshot staging (?shot=N) ----------------
    Honest staging: earlier shores are really completed through the
-   same markAt() a player's click takes, so the 1,440 counter, the
+   same markAt() a player's click takes, so the 2,880 counter, the
    coast atlas, score and tide all add up for real. Rendering and
    sound are muted during the fast-forward only. */
 /* a point provably far from every unfound difference, so a staged
@@ -996,40 +1039,48 @@ function playDiffs(scene, count, order) {
 }
 function stageShot(n) {
   const plans = {
-    1: { scene: 0,   find: 4, wrong: 0, pumps: 0, loupe: false },   // Coral Dawn, tide 28%
-    2: { scene: 27,  find: 7, wrong: 0, pumps: 0, loupe: true },    // Arctic Floe + loupe, tide 49%
-    3: { scene: 98,  find: 7, wrong: 2, pumps: 0, loupe: false },   // Midnight Biolume, tide 73%
-    4: { scene: 125, find: 8, wrong: 0, pumps: 1, loupe: false },   // Golden Dunes, 8/10, pumped
+    1: { scene: 30,  find: 4, wrong: 0, pumps: 0, loupe: false, mode: "campaign" }, // Volcano Ash 7/24, tide 28%
+    2: { scene: 55,  find: 7, wrong: 0, pumps: 0, loupe: true,  mode: "campaign" }, // Arctic Floe 8/24 + loupe, tide 49%
+    3: { scene: 151, find: 5, wrong: 0, pumps: 0, loupe: false, mode: "fever" },    // Sakura Shore FEVER, tide 50%
+    4: { scene: 270, find: 6, wrong: 0, pumps: 1, loupe: false, mode: "rescue" },   // Eclipse Reef RESCUE, 55+42-30=67%
   };
   const plan = plans[n] || plans[1];
   state.done = {}; state.stars = {}; state.score = 0; state.mode = "campaign";
   state.fast = true;
   for (let id = 0; id < plan.scene; id++) { startScene(id); playDiffs(state.scene, 10, "high"); }
   state.fast = false;
-  startScene(plan.scene);
-  playDiffs(state.scene, plan.find, n === 3 ? "low" : "high");
+  state.mode = plan.mode;
+  if (plan.mode === "fever") state.feverLeft = FEVER_SECONDS;
+  startScene(plan.scene);   // Rescue Run really starts at 55% tide with 5 pumps
+  playDiffs(state.scene, plan.find, plan.mode === "rescue" ? "low" : "high");
   for (let i = 0; i < plan.wrong; i++) { const ep = emptyPoint(); markAt(ep.x, ep.y, true); }  // real wrong clicks, +12% each
   for (let i = 0; i < plan.pumps; i++) usePump();
-  state.elapsed = [74, 118, 163, 142][n - 1] || 90;
+  state.elapsed = [86, 118, 32, 154][n - 1] || 90;
+  /* Fever clock really ticked while hunting: 60 + 5 finds x +2s - 32s = 38s left */
+  if (plan.mode === "fever") state.feverLeft = FEVER_SECONDS + plan.find * FEVER_FIND_SECONDS - state.elapsed;
   if (plan.loupe) {
     const left = state.scene.props.filter(p => p.diff && !p.diff.found)
       .sort((a, b) => b.y - a.y)[0];
     state.loupe = { on: true, x: clamp(left.x * W, 80, W - 80), y: clamp(left.y * H - 14 * left.s, 80, H - 80), after: true };
   }
   refreshHUD(); render();
-  return { shot: n, scene: plan.scene, found: foundCount(), left: 10 - foundCount(),
-           tide: Math.round(state.tide), total: totalFound(), score: state.score };
+  return { shot: n, scene: plan.scene, mode: state.mode, found: foundCount(), left: 10 - foundCount(),
+           tide: Math.round(state.tide), pumps: state.pumps,
+           feverLeft: Math.round(state.feverLeft), total: totalFound(), score: state.score };
 }
 
 /* ---------------- headless self-test (?test=1) ----------------
-   Proves the numbers instead of claiming them: generates all 144
-   scenes, counts 1,440 unique differences and the mutation spread,
-   then plays real markAt() clicks — finds, a wrong click, a pump,
-   Zen's no-tide rule, and a full scene completion. */
+   Proves the numbers instead of claiming them: generates all 288
+   scenes, counts 2,880 unique differences, 288 unique scene
+   signatures and the mutation spread, then plays real markAt()
+   clicks — finds, a wrong click, a pump, Zen's no-tide rule,
+   Fever's +2s/+10%/x2 rule, Rescue Run's 55% start, 5 pumps and
+   x2 bonuses, and a full scene completion. */
 function runTests() {
-  const out = { scenes: 0, diffs: 0, uniqueDiffs: 0, propsMin: 99, propsMax: 0,
-                mutations: {}, propTypes: {}, lowDiffsMin: 99, errors: [] };
-  const ids = new Set();
+  const out = { scenes: 0, diffs: 0, uniqueDiffs: 0, uniqueScenes: 0, perCoast: {},
+                propsMin: 99, propsMax: 0, mutations: {}, propTypes: {},
+                lowDiffsMin: 99, errors: [] };
+  const ids = new Set(), sigs = new Set();
   for (let id = 0; id < TOTAL_SCENES; id++) {
     const sc = genScene(id);
     out.scenes++; out.diffs += sc.diffs.length;
@@ -1040,10 +1091,18 @@ function runTests() {
     out.propsMax = Math.max(out.propsMax, sc.props.length);
     const low = sc.props.filter(p => p.diff && p.y > .68).length;
     out.lowDiffsMin = Math.min(out.lowDiffsMin, low);
+    out.perCoast[sc.coast.name] = (out.perCoast[sc.coast.name] || 0) + 1;
+    sigs.add(sc.props.map(p => [p.type, p.x.toFixed(3), p.y.toFixed(3), p.c1, p.c2,
+                                p.diff ? p.diff.kind : "-"].join(":")).join("|"));
     if (sc.diffs.length !== 10) out.errors.push("scene " + id + " diffs=" + sc.diffs.length);
   }
   out.uniqueDiffs = ids.size;
+  out.uniqueScenes = sigs.size;
   out.propTypeCount = Object.keys(out.propTypes).length;
+  if (out.scenes !== 288 || out.diffs !== 2880 || out.uniqueDiffs !== 2880 ||
+      out.uniqueScenes !== 288) out.errors.push("scope mismatch");
+  for (const name in out.perCoast)
+    if (out.perCoast[name] !== 24) out.errors.push("coast " + name + "=" + out.perCoast[name]);
   /* live play through markAt */
   state.done = {}; state.stars = {}; state.score = 0; state.mode = "campaign"; state.fast = true;
   startScene(0);
@@ -1062,6 +1121,48 @@ function runTests() {
   markAt(zp.x * W, zp.y * H - 14 * zp.s, true);
   const ep2 = emptyPoint(); markAt(ep2.x, ep2.y, true);
   out.zenTideStaysZero = state.tide === 0;
+  /* Fever: 60s clock, find = +2s and tide +10% and score x2 */
+  setMode("fever");
+  const fv = { startLeft: state.feverLeft, startTide: state.tide, startScore: state.score };
+  const fp = state.scene.props.find(p => p.diff);
+  fv.find = markAt(fp.x * W, fp.y * H - 14 * fp.s, true);
+  fv.leftAfterFind = state.feverLeft;                      // expect 62
+  fv.tideAfterFind = state.tide;                           // expect 10
+  fv.scoreAfterFind = state.score;                         // expect (100+10) x2 = 220
+  const ep3 = emptyPoint(); markAt(ep3.x, ep3.y, true);
+  fv.tideAfterWrong = state.tide;                          // expect 22 (+12 as usual)
+  fv.leftAfterWrong = state.feverLeft;                     // wrong clicks buy no time
+  out.fever = fv;
+  if (!(fv.startLeft === 60 && fv.leftAfterFind === 62 && fv.tideAfterFind === 10 &&
+        fv.scoreAfterFind === 220 && fv.tideAfterWrong === 22 && fv.leftAfterWrong === 62))
+    out.errors.push("fever rule mismatch " + JSON.stringify(fv));
+  /* Rescue Run: tide starts 55%, 5 pumps, bonuses x2, timer counts up */
+  setMode("rescue");
+  const rs = { startTide: state.tide, startPumps: state.pumps, scoreBefore: state.score };
+  const deep = state.scene.props.filter(p => p.diff).sort((a, b) => b.y - a.y)[0];
+  rs.deepFind = markAt(deep.x * W, deep.y * H - 14 * deep.s, true);   // lowest = submerged at 55%
+  rs.deepScoreDelta = state.score - rs.scoreBefore;        // expect 110 + 200x2 = 510
+  rs.tideAfterFind = state.tide;                           // expect 62
+  rs.pumpOk = usePump();
+  rs.tideAfterPump = state.tide;                           // expect 32
+  rs.pumpsLeft = state.pumps;                              // expect 4
+  setMode("rescue");                                       // fresh shore, pump first
+  usePump();                                               // 55 -> 25: low row dry again
+  const lowDry = state.scene.props.find(p => p.diff && p.y > .68 && p.y < .80);
+  const scoreB2 = state.score;
+  rs.rescueFind = lowDry ? markAt(lowDry.x * W, lowDry.y * H - 14 * lowDry.s, true) : null;
+  rs.rescueScoreDelta = state.score - scoreB2;             // expect 110 + 150x2 = 410
+  rs.noTimerLoss = state.mode === "rescue" && !state.over; // elapsed counts up, never ends the run
+  out.rescue = rs;
+  if (!(rs.startTide === 55 && rs.startPumps === 5 && rs.deepScoreDelta === 510 &&
+        rs.tideAfterFind === 62 && rs.tideAfterPump === 32 && rs.pumpsLeft === 4 &&
+        rs.rescueScoreDelta === 410 && rs.noTimerLoss))
+    out.errors.push("rescue rule mismatch " + JSON.stringify(rs));
+  /* the other timed/dated modes still arm correctly */
+  setMode("blitz"); out.blitzLeftArmed = state.blitzLeft;
+  setMode("daily"); out.dailySceneInRange = state.scene.id >= 0 && state.scene.id < TOTAL_SCENES;
+  out.modes = Array.from(document.querySelectorAll("button.mode")).map(b => b.dataset.mode);
+  if (out.modes.length !== 6) out.errors.push("mode buttons=" + out.modes.length);
   state.mode = "campaign";
   /* tide balance proof: 10 finds, no pump, no wrong = 70% — winnable;
      3 wrong clicks push past 100 unless a pump is spent. */
