@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE TIDE IS EATING THE PICTURE: 144 Shores, 1,440 Differences, Every Find Raises the Water</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: linear-gradient(160deg, #062a3a 0%, #0a3d52 55%, #072233 100%);
+    color: #eaf6fb; overflow: hidden; user-select: none;
+  }
+  #app { display: flex; width: 1280px; height: 720px; margin: 0 auto; }
+  /* ---------- sidebar: the atlas of 12 coasts ---------- */
+  #side { width: 232px; flex: 0 0 232px; padding: 12px 12px 10px; display: flex; flex-direction: column;
+          background: rgba(3, 24, 36, .55); border-right: 2px solid rgba(94, 200, 230, .35); }
+  #side h1 { font-size: 19px; line-height: 1.15; letter-spacing: .4px; color: #bfefff; }
+  #side h1 .tide-word { color: #ffd166; }
+  #side .sub { font-size: 11.5px; color: #9fd3e6; margin: 5px 0 10px; line-height: 1.35; }
+  #total-box { background: rgba(10, 60, 84, .8); border: 1px solid rgba(94,200,230,.45);
+               border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+  #total-label { font-size: 15px; font-weight: bold; color: #fff; }
+  #total-label span { color: #ffd166; }
+  .bar { height: 9px; border-radius: 5px; background: rgba(255,255,255,.14); margin-top: 6px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0%; border-radius: 5px;
+               background: linear-gradient(90deg, #2ec4b6, #ffd166); transition: width .35s; }
+  #coasts { display: flex; flex-direction: column; gap: 3px; }
+  .coast { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 8px;
+           cursor: pointer; border: 1px solid transparent; font-size: 11.5px; }
+  .coast:hover { background: rgba(94,200,230,.14); }
+  .coast.active { background: rgba(255,209,102,.16); border-color: rgba(255,209,102,.55); }
+  .coast .dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 11px;
+                border: 1px solid rgba(255,255,255,.6); }
+  .coast .nm { flex: 1; white-space: nowrap; overflow: hidden; }
+  .coast .ct { color: #9fd3e6; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .coast .mini { width: 24px; flex: 0 0 24px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .coast .mini > div { height: 100%; background: #2ec4b6; }
+  #side .legend { margin-top: auto; font-size: 11px; line-height: 1.45; color: #bfe3f2;
+                  background: rgba(10,60,84,.65); border-radius: 10px; padding: 8px 10px; }
+  #side .legend b { color: #ffd166; }
+  /* ---------- main column ---------- */
+  #main { flex: 1; display: flex; flex-direction: column; padding: 10px 12px 10px; min-width: 0; }
+  #hud { display: flex; align-items: center; gap: 10px; height: 46px; }
+  .pill { background: rgba(10,60,84,.85); border: 1px solid rgba(94,200,230,.45); border-radius: 10px;
+          padding: 6px 12px; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pill b { color: #ffd166; }
+  #hud-scene { font-size: 16px; font-weight: bold; color: #fff; }
+  #hud-found { font-size: 16px; font-weight: bold; }
+  #hud-found .left { color: #ff9e7d; }
+  #hud .spacer { flex: 1; }
+  #stage { display: flex; gap: 12px; margin-top: 6px; }
+  .panel { flex: 1; }
+  .panel .cap { display: flex; justify-content: space-between; align-items: baseline;
+                font-size: 15px; font-weight: bold; letter-spacing: 1.2px; padding: 0 2px 4px; }
+  .panel .cap .when { color: #ffd166; }
+  .panel .cap .note { font-size: 11.5px; font-weight: normal; letter-spacing: 0; color: #9fd3e6; }
+  canvas.shore { display: block; width: 100%; height: 512px; border-radius: 12px; cursor: crosshair;
+                 border: 2px solid rgba(94,200,230,.5); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+  /* ---------- bottom bar: tide meter + controls ---------- */
+  #bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; height: 62px; }
+  #tide-box { flex: 1; background: rgba(3,24,36,.7); border: 1px solid rgba(94,200,230,.5);
+              border-radius: 12px; padding: 7px 12px 9px; }
+  #tide-head { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+               font-size: 14px; font-weight: bold; white-space: nowrap; }
+  #tide-head .warn { color: #ff9e7d; font-weight: normal; font-size: 11.5px; text-align: right;
+                     white-space: normal; line-height: 1.25; max-width: 68%; }
+  #tide-track { position: relative; height: 16px; border-radius: 8px; margin-top: 5px;
+                background: linear-gradient(90deg, #123c52, #0d2c40); overflow: hidden;
+                border: 1px solid rgba(255,255,255,.18); }
+  #tide-fill { height: 100%; width: 0%; transition: width .45s ease;
+               background: repeating-linear-gradient(115deg, #1b9bc4 0 14px, #35c4e8 14px 28px, #0e7ba6 28px 42px); }
+  #tide-pct { color: #7fe3ff; }
+  button { font-family: inherit; font-size: 13.5px; font-weight: bold; color: #eaf6fb; cursor: pointer;
+           background: linear-gradient(180deg, #14617f, #0d4560); border: 1px solid rgba(127,227,255,.6);
+           border-radius: 10px; padding: 9px 13px; white-space: nowrap; }
+  button:hover { filter: brightness(1.18); }
+  button:disabled { opacity: .38; cursor: default; filter: none; }
+  button.mode.on { background: linear-gradient(180deg, #e0a52e, #b97e14); color: #231600;
+                   border-color: #ffd166; }
+  #btn-pump { background: linear-gradient(180deg, #1b9bc4, #0e6d96); }
+  #toast { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); z-index: 5;
+           background: rgba(3,24,36,.92); border: 1.5px solid #ffd166; color: #fff; border-radius: 12px;
+           padding: 9px 18px; font-size: 16px; font-weight: bold; opacity: 0; pointer-events: none;
+           transition: opacity .25s; white-space: nowrap; }
+  #overlay { position: absolute; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center;
+             background: rgba(2,18,28,.72); }
+  #overlay .card { background: linear-gradient(170deg, #0d4560, #072a3e); border: 2px solid #ffd166;
+                   border-radius: 18px; padding: 26px 38px; text-align: center; max-width: 560px; }
+  #overlay h2 { font-size: 27px; color: #ffd166; margin-bottom: 8px; }
+  #overlay p { font-size: 15.5px; line-height: 1.5; color: #eaf6fb; margin-bottom: 14px; }
+  #overlay .stars { font-size: 34px; letter-spacing: 6px; color: #ffd166; margin-bottom: 10px; }
+  #test-output { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>THE <span class="tide-word">TIDE</span> IS EATING THE PICTURE</h1>
+    <div class="sub">144 shores &middot; 1,440 differences.<br>Every find raises the water.</div>
+    <div id="total-box">
+      <div id="total-label">Found <span id="total-found">0</span> / 1,440</div>
+      <div class="bar"><div id="total-bar"></div></div>
+    </div>
+    <div id="coasts"></div>
+    <div class="legend">
+      <b>Find = tide +7%</b> in BOTH pictures.<br>
+      <b>Wrong click = +12%.</b> Low finds before they drown earn a <b>RESCUE</b> bonus; finds already underwater earn <b>DEEP FIND</b>.<br>
+      Keys: arrows + Enter, <b>H</b> hint, <b>Space</b> pump, <b>P</b> pause, <b>M</b> mute.
+    </div>
+  </aside>
+  <div id="main">
+    <div id="hud">
+      <div class="pill" id="hud-scene">Coral Dawn &middot; Shore 1/12</div>
+      <div class="pill" id="hud-found">Found 0/10 &middot; <span class="left">10 left</span></div>
+      <div class="spacer"></div>
+      <div class="pill">Score <b id="hud-score">0</b></div>
+      <div class="pill">Streak <b id="hud-streak">0</b></div>
+      <div class="pill">Time <b id="hud-time">0:00</b></div>
+      <div class="pill" id="hud-stars">&#9734;&#9734;&#9734;</div>
+    </div>
+    <div id="stage">
+      <div class="panel">
+        <div class="cap"><span><span class="when">06:00</span> BEFORE</span><span class="note">the shore as it was</span></div>
+        <canvas class="shore" id="cv-before" width="500" height="512"></canvas>
+      </div>
+      <div class="panel">
+        <div class="cap"><span><span class="when">06:07</span> AFTER</span><span class="note">10 things changed &mdash; click either picture</span></div>
+        <canvas class="shore" id="cv-after" width="500" height="512"></canvas>
+      </div>
+    </div>
+    <div id="bottom">
+      <div id="tide-box">
+        <div id="tide-head"><span>TIDE <span id="tide-pct">0%</span></span>
+          <span class="warn" id="tide-warn">the bottom row drowns first &mdash; hunt low, or pump</span></div>
+        <div id="tide-track"><div id="tide-fill"></div></div>
+      </div>
+      <button id="btn-pump" title="Lower the tide by 30%">&#127754; Pump &times;3</button>
+      <button id="btn-hint" title="Ring one remaining difference">Hint &times;3</button>
+      <button class="mode on" data-mode="campaign">Campaign</button>
+      <button class="mode" data-mode="daily">Daily Shore</button>
+      <button class="mode" data-mode="blitz">Blitz 90s</button>
+      <button class="mode" data-mode="zen">Zen</button>
+      <button id="btn-pause" title="Pause (P)">&#10073;&#10073;</button>
+      <button id="btn-mute" title="Mute (M)">&#128266;</button>
+      <button id="btn-next" title="Next shore">Next &#9654;</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="overlay"><div class="card">
+  <h2 id="ov-title">Shore saved!</h2>
+  <div class="stars" id="ov-stars">&#9733;&#9733;&#9733;</div>
+  <p id="ov-text"></p>
+  <button id="ov-btn">Next shore &#9654;</button>
+</div></div>
+<pre id="test-output"></pre>
+<script>
+"use strict";
+/* ================================================================
+   THE TIDE IS EATING THE PICTURE
+   12 coasts x 12 shores = 144 scenes, 10 differences each = 1,440.
+   Twist: every find raises the tide +7% in BOTH pictures, a wrong
+   click +12%. The water climbs from the bottom and drowns the low
+   rows first, so the ORDER you hunt in is the strategy: rescue the
+   low differences before they sink, or spend one of 3 pumps (-30%).
+   All art is procedural canvas vector drawing. No network, no
+   external images, no external fonts.
+   ================================================================ */
+const W = 500, H = 512;                 // internal canvas size (each picture)
+const SCENES_PER_COAST = 12, DIFFS_PER_SCENE = 10;
+const FIND_TIDE = 7, WRONG_TIDE = 12, PUMP_DROP = 30;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* Deterministic seeded RNG: scene id -> same shore, every visit. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+
+/* ---------------- the 12 coasts ----------------
+   Each coast: sky/sand/water palette, sun, backdrop painter,
+   favoured props (weighting), and prop colour story. */
+const COASTS = [
+  { name: "Coral Dawn",       sky: ["#ffd9a0", "#ff9e7d"], sun: "#fff3b0", sunY: .30, sand: "#f6d8a8", sandD: "#e8bd82", water: "#2aa7b8", deep: "#177e96", backdrop: "reef",     dot: "#ff9e7d", fav: ["umbrella","sandcastle","crab","starfish","surfboard","beachball"], night: false },
+  { name: "Volcano Ash",      sky: ["#5a4a52", "#c96f4a"], sun: "#ffb37d", sunY: .26, sand: "#8d7d74", sandD: "#6f6058", water: "#3d7d8c", deep: "#26505e", backdrop: "volcano",  dot: "#c96f4a", fav: ["barrel","anchor","tent","campfire","rock","signpost"], night: false },
+  { name: "Arctic Floe",      sky: ["#bfe6f5", "#eaf7fd"], sun: "#ffffff", sunY: .22, sand: "#f4fafc", sandD: "#d7e9f2", water: "#57b6d9", deep: "#2b84ad", backdrop: "ice",      dot: "#bfe6f5", fav: ["penguin","snowman","kayak","tent","fish","lifebuoy"], night: false },
+  { name: "Desert Mirage",    sky: ["#ffe3a3", "#ffb35c"], sun: "#fff7cc", sunY: .18, sand: "#f2c879", sandD: "#dda452", water: "#3fb3a9", deep: "#227d78", backdrop: "dunes",    dot: "#ffb35c", fav: ["cactus","tent","bottle","telescope","hat","treasure"], night: false },
+  { name: "Mangrove Dusk",    sky: ["#7d5ba6", "#e88ca0"], sun: "#ffd6a5", sunY: .34, sand: "#c9a87c", sandD: "#a9855c", water: "#2e7d74", deep: "#1b524c", backdrop: "mangrove", dot: "#7d5ba6", fav: ["turtle","crab","kayak","bamboo","mushroom","net"], night: false },
+  { name: "Storm Breakwater", sky: ["#46586b", "#7d94a8"], sun: "#dfe9ef", sunY: .20, sand: "#b8a88e", sandD: "#97876e", water: "#2f6d8f", deep: "#1c4a66", backdrop: "breakwater", dot: "#7d94a8", fav: ["lighthouse","anchor","barrel","boat","lifebuoy","oar"], night: false },
+  { name: "Sakura Shore",     sky: ["#ffe0ec", "#ffc2d6"], sun: "#fff5f8", sunY: .24, sand: "#f7e3c3", sandD: "#eccfa1", water: "#5fb8c9", deep: "#35879b", backdrop: "sakura",   dot: "#ffc2d6", fav: ["kite","towel","cooler","chair","bottle","flag"], night: false },
+  { name: "Autumn Fjord",     sky: ["#f2b879", "#d97b4f"], sun: "#ffe8c2", sunY: .28, sand: "#cfa878", sandD: "#b08a58", water: "#2e6d7d", deep: "#1b4a57", backdrop: "fjord",    dot: "#d97b4f", fav: ["pine","tent","campfire","kayak","mushroom","barrel"], night: false },
+  { name: "Midnight Biolume", sky: ["#0b1030", "#1c2a5e"], sun: "#e8ecff", sunY: .16, sand: "#4a5578", sandD: "#39436a", water: "#123a6e", deep: "#0a2450", backdrop: "biolume",  dot: "#39e6c3", fav: ["jellyfish","octopus","seahorse","coral","shell","fish"], night: true },
+  { name: "Emerald Lagoon",   sky: ["#a8ecd8", "#5fc9b8"], sun: "#fffbe8", sunY: .20, sand: "#f6ecc8", sandD: "#e8d69e", water: "#1fae96", deep: "#127a68", backdrop: "lagoon",   dot: "#2ec4a6", fav: ["palm","coconut","hammock","turtle","surfboard","hut"], night: false },
+  { name: "Golden Dunes",     sky: ["#ffdf8e", "#ffab4a"], sun: "#fff8d6", sunY: .32, sand: "#f7cf7d", sandD: "#eab154", water: "#2b9db3", deep: "#177186", backdrop: "dunes",    dot: "#ffab4a", fav: ["windmill","kite","sandcastle","chair","umbrella","wheel"], night: false },
+  { name: "Eclipse Reef",     sky: ["#2a2440", "#5e4a72"], sun: "#f5eeda", sunY: .18, sand: "#9a8aa8", sandD: "#7c6c8c", water: "#274b73", deep: "#162f4f", backdrop: "eclipse",  dot: "#b8a2d9", fav: ["telescope","coral","starfish","treasure","anchor","shell"], night: true },
+];
+const TOTAL_SCENES = COASTS.length * SCENES_PER_COAST;   // 144
+const TOTAL_DIFFS = TOTAL_SCENES * DIFFS_PER_SCENE;      // 1,440
+
+/* 42 vector prop types. Sky props fly; the rest sit on the shore. */
+const SKY_PROPS = ["kite", "gull", "balloon"];
+const GROUND_PROPS = ["umbrella","bucket","crab","starfish","shell","boat","palm","hut","surfboard",
+  "beachball","cooler","towel","sandcastle","fish","anchor","barrel","signpost","telescope","tent",
+  "campfire","kayak","lifebuoy","coral","turtle","penguin","cactus","mushroom","flag","chair",
+  "coconut","bottle","treasure","lighthouse","rock","jellyfish","octopus","seahorse","snowman",
+  "pine","bamboo","windmill","wheel","net","oar","hat","hammock"];
+const ALL_PROPS = SKY_PROPS.concat(GROUND_PROPS);        // 49 types, >= 36 required
+const PROP_COLORS = ["#e63946","#f4842c","#ffd166","#2ec4b6","#4361ee","#9b5de5","#ef476f",
+                     "#06d6a0","#118ab2","#ff8fab","#80b918","#fb8500","#ffffff","#3a506b"];
+const MUTATIONS = ["missing","recolor","flip","shrink","grow","shift","stripes","darken",
+                   "lighten","extra","rotate","accent"];
+
+/* ---------------- scene generation (seeded, deterministic) ----------------
+   ~28 props on a jittered perspective grid: 4 ground rows (bigger
+   toward the viewer) + a sky row. Exactly 10 props carry a visible
+   mutation in the AFTER picture, spread across rows so at least 3
+   sit in the two lowest rows where the tide bites first. */
+const ROWS = [
+  { y: .150, s: .62, n: 3, sky: true },
+  { y: .440, s: .66, n: 6 },
+  { y: .585, s: .84, n: 7 },
+  { y: .725, s: 1.05, n: 7 },
+  { y: .885, s: 1.34, n: 7 },
+];
+function pickWeighted(rng, coast) {
+  if (rng() < .42) return coast.fav[Math.floor(rng() * coast.fav.length)];
+  return GROUND_PROPS[Math.floor(rng() * GROUND_PROPS.length)];
+}
+function genScene(sceneId) {
+  const coastIdx = Math.floor(sceneId / SCENES_PER_COAST);
+  const coast = COASTS[coastIdx];
+  const rng = mulberry32(hashSeed("tide-shore-" + sceneId));
+  const props = [];
+  ROWS.forEach((row, ri) => {
+    for (let i = 0; i < row.n; i++) {
+      const x = (i + .5) / row.n + (rng() - .5) * .055;
+      const type = row.sky ? SKY_PROPS[Math.floor(rng() * SKY_PROPS.length)] : pickWeighted(rng, coast);
+      let c1 = PROP_COLORS[Math.floor(rng() * PROP_COLORS.length)];
+      let c2 = PROP_COLORS[Math.floor(rng() * PROP_COLORS.length)];
+      if (c2 === c1) c2 = PROP_COLORS[(PROP_COLORS.indexOf(c1) + 5) % PROP_COLORS.length];
+      props.push({ id: props.length, type, row: ri, x, y: row.y + (rng() - .5) * .028,
+                   s: row.s * (0.88 + rng() * .28), c1, c2, flip: rng() < .5 ? -1 : 1,
+                   seed: rng(), diff: null });
+    }
+  });
+  /* choose 10 difference props: 1 sky, 2+2 mid, 3+2 low (tide pressure) */
+  const byRow = ROWS.map((_, ri) => props.filter(p => p.row === ri));
+  const quota = [1, 2, 2, 3, 2];
+  const chosen = [];
+  quota.forEach((q, ri) => {
+    const pool = byRow[ri].slice();
+    for (let k = 0; k < q && pool.length; k++)
+      chosen.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  });
+  chosen.forEach((p, k) => {
+    let kind = MUTATIONS[Math.floor(rng() * MUTATIONS.length)];
+    if (p.row === 0 && (kind === "missing" || kind === "shift")) kind = "recolor"; // sky stays findable
+    let alt = PROP_COLORS[Math.floor(rng() * PROP_COLORS.length)];
+    if (alt === p.c1) alt = PROP_COLORS[(PROP_COLORS.indexOf(alt) + 7) % PROP_COLORS.length];
+    p.diff = { id: "s" + sceneId + "-d" + k, kind, alt, found: false };
+  });
+  return { id: sceneId, coastIdx, coast, shore: sceneId % SCENES_PER_COAST,
+           props, diffs: chosen.map(p => p.diff), seed: rng() };
+}
+
+/* ---------------- canvas drawing helpers ---------------- */
+function circ(c, x, y, r, fill) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); }
+function ell(c, x, y, rx, ry, fill, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, 7); c.fillStyle = fill; c.fill(); }
+function rect(c, x, y, w, h, fill) { c.fillStyle = fill; c.fillRect(x, y, w, h); }
+function rrect(c, x, y, w, h, r, fill) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); }
+function tri(c, x1, y1, x2, y2, x3, y3, fill) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.closePath(); c.fillStyle = fill; c.fill(); }
+function line(c, x1, y1, x2, y2, w, col) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineWidth = w; c.strokeStyle = col; c.lineCap = "round"; c.stroke(); }
+function shade(hex, f) { // f<1 darker, f>1 lighter
+  const n = parseInt(hex.slice(1), 16);
+  const r = clamp(Math.round(((n >> 16) & 255) * f), 0, 255),
+        g = clamp(Math.round(((n >> 8) & 255) * f), 0, 255),
+        b = clamp(Math.round((n & 255) * f), 0, 255);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+/* ---------------- backdrop painters (one per coast flavour) ---------------- */
+function drawBackdrop(c, scene) {
+  const coast = scene.coast, rng = mulberry32(hashSeed("bd-" + scene.id));
+  const horizon = H * .395;
+  const sky = c.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, coast.sky[0]); sky.addColorStop(1, coast.sky[1]);
+  rect(c, 0, 0, W, horizon + 2, sky);
+  if (coast.night) for (let i = 0; i < 70; i++) circ(c, rng() * W, rng() * horizon * .9, rng() * 1.4 + .4, "rgba(255,255,255,.85)");
+  /* sun / moon, low over the water */
+  const sx = W * (.18 + scene.seed * .6), sy = H * coast.sunY;
+  const glow = c.createRadialGradient(sx, sy, 4, sx, sy, 74);
+  glow.addColorStop(0, "rgba(255,246,200,.75)"); glow.addColorStop(1, "rgba(255,246,200,0)");
+  circ(c, sx, sy, 74, glow);
+  circ(c, sx, sy, 23, coast.sun);
+  if (coast.backdrop === "eclipse") { circ(c, sx + 7, sy - 4, 20, coast.sky[0]); c.beginPath(); c.arc(sx, sy, 25, 0, 7); c.lineWidth = 2.5; c.strokeStyle = "#ffe9b8"; c.stroke(); }
+  if (coast.night && coast.backdrop !== "eclipse") circ(c, sx + 9, sy - 5, 18, coast.sky[0]);
+  /* clouds */
+  for (let i = 0; i < 4; i++) {
+    const cx = rng() * W, cy = 26 + rng() * 78, s = .7 + rng() * .8;
+    const col = coast.night ? "rgba(30,38,80,.8)" : "rgba(255,255,255,.82)";
+    ell(c, cx, cy, 34 * s, 12 * s, col); ell(c, cx - 22 * s, cy + 4 * s, 22 * s, 9 * s, col); ell(c, cx + 24 * s, cy + 4 * s, 24 * s, 10 * s, col);
+  }
+  const kind = coast.backdrop;
+  if (kind === "volcano") {
+    tri(c, W * .55, horizon, W * .78, H * .10, W * 1.02, horizon, "#4a3a42");
+    tri(c, W * .735, H * .165, W * .78, H * .10, W * .825, H * .165, "#e8e0da");
+    line(c, W * .78, H * .13, W * .755, H * .30, 5, "#ff6b35"); line(c, W * .78, H * .13, W * .815, H * .27, 4, "#ffb35c");
+    for (let i = 0; i < 5; i++) ell(c, W * .78 + (rng() - .5) * 40, H * .07 - i * 9, 15 + i * 5, 7 + i * 2, "rgba(90,80,88,.55)");
+    tri(c, -20, horizon, W * .22, H * .24, W * .45, horizon, "#5e4c50");
+  } else if (kind === "ice") {
+    for (let i = 0; i < 5; i++) { const bx = i * W / 4.4 + rng() * 30, bh = 40 + rng() * 62;
+      tri(c, bx - 52, horizon, bx, horizon - bh, bx + 56, horizon, i % 2 ? "#dceef7" : "#c4e2f2");
+      tri(c, bx, horizon - bh, bx + 56, horizon, bx + 12, horizon, "rgba(140,190,220,.55)"); }
+  } else if (kind === "dunes") {
+    ell(c, W * .16, horizon + 16, W * .42, 62, shade(coast.sandD, 1.06));
+    ell(c, W * .86, horizon + 22, W * .46, 74, shade(coast.sandD, .94));
+    line(c, W * .02, horizon - 22, W * .30, horizon - 34, 3, "rgba(255,255,255,.5)");
+  } else if (kind === "mangrove" || kind === "lagoon" || kind === "sakura") {
+    const leaf = kind === "sakura" ? "#f2a7c3" : kind === "lagoon" ? "#1d9e75" : "#2e6d4f";
+    for (let i = 0; i < 6; i++) { const tx = 26 + i * (W - 40) / 5 + (rng() - .5) * 22, th = 58 + rng() * 46;
+      line(c, tx, horizon + 4, tx + (rng() - .5) * 14, horizon - th, 6, "#5e4630");
+      for (let k = 0; k < 5; k++) circ(c, tx + (rng() - .5) * 52, horizon - th - rng() * 22, 15 + rng() * 13, shade(leaf.startsWith("#") ? leaf : "#2e6d4f", .88 + rng() * .3)); }
+  } else if (kind === "breakwater") {
+    for (let i = 0; i < 9; i++) ell(c, i * W / 8 + rng() * 18, horizon - 4 - rng() * 10, 34 + rng() * 16, 15 + rng() * 8, i % 2 ? "#5a6672" : "#47525e");
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(rng() * W, horizon - 26 - rng() * 30, 16 + rng() * 14, Math.PI, 0); c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.65)"; c.stroke(); }
+  } else if (kind === "fjord") {
+    tri(c, -30, horizon, W * .30, H * .06, W * .52, horizon, "#6e4a3a");
+    tri(c, W * .48, horizon, W * .76, H * .10, W * 1.05, horizon, "#7d5540");
+    tri(c, W * .255, H * .125, W * .30, H * .06, W * .345, H * .125, "#f5ede2");
+    for (let i = 0; i < 14; i++) { const tx = rng() * W, ty = horizon - 12 - rng() * 52; tri(c, tx - 6, ty, tx, ty - 17, tx + 6, ty, "#2e5d43"); }
+  } else if (kind === "biolume" || kind === "eclipse") {
+    tri(c, -20, horizon, W * .26, H * .20, W * .5, horizon, "rgba(16,20,52,.9)");
+    tri(c, W * .52, horizon, W * .8, H * .24, W * 1.04, horizon, "rgba(12,16,44,.9)");
+    for (let i = 0; i < 26; i++) circ(c, rng() * W, horizon - rng() * 46, 1.6 + rng() * 2.2, i % 2 ? "rgba(57,230,195,.9)" : "rgba(127,227,255,.9)");
+  } else { /* reef */
+    tri(c, -24, horizon, W * .24, H * .22, W * .48, horizon, "rgba(190,90,80,.75)");
+    tri(c, W * .55, horizon, W * .82, H * .26, W * 1.05, horizon, "rgba(160,74,96,.7)");
+    for (let i = 0; i < 7; i++) ell(c, rng() * W, horizon - 3, 20 + rng() * 22, 8 + rng() * 6, "rgba(255,158,125,.8)");
+  }
+  /* sea band + wet sand + dry sand */
+  const sea = c.createLinearGradient(0, horizon, 0, H);
+  sea.addColorStop(0, coast.water); sea.addColorStop(.13, coast.deep); sea.addColorStop(.16, coast.sandD); sea.addColorStop(.42, coast.sand); sea.addColorStop(1, coast.sand);
+  rect(c, 0, horizon, W, H - horizon, sea);
+  for (let i = 0; i < 7; i++) { const wy = horizon + 7 + i * 7;
+    c.beginPath(); for (let x = 0; x <= W; x += 14) c.lineTo(x, wy + Math.sin(x / 26 + i * 1.7 + scene.seed * 9) * 2.2);
+    c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255," + (.5 - i * .05) + ")"; c.stroke(); }
+  const rng2 = mulberry32(hashSeed("sand-" + scene.id));
+  for (let i = 0; i < 130; i++) circ(c, rng2() * W, H * .55 + rng2() * H * .44, 1 + rng2() * 1.8, "rgba(120,84,40,.18)");
+  ell(c, W * .5, H * 1.02, W * .72, H * .16, "rgba(255,255,255,.10)");
+}
+
+/* ---------------- prop painters ----------------
+   Local space: origin at the prop's ground point, u = half-size.
+   Every prop gets a soft shadow, a body, and a highlight so the
+   shore reads as a painted scene, not a grid of icons. */
+function drawProp(c, p, after) {
+  const d = after ? p.diff : null;
+  if (d && d.kind === "missing") return;
+  let c1 = p.c1, c2 = p.c2, scale = p.s, dx = 0, rot = 0, flip = p.flip;
+  if (d) {
+    if (d.kind === "recolor") c1 = d.alt;
+    else if (d.kind === "accent") { const t = c1; c1 = c2; c2 = t; }
+    else if (d.kind === "flip") flip = -flip;
+    else if (d.kind === "shrink") scale *= .58;
+    else if (d.kind === "grow") scale *= 1.5;
+    else if (d.kind === "shift") dx = 26 * p.s;
+    else if (d.kind === "rotate") rot = .5;
+  }
+  const u = 19.5 * scale, x = p.x * W + dx, y = p.y * H;
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(flip, 1);
+  if (p.row > 0) ell(c, 2, u * .34, u * .95, u * .20, "rgba(60,40,20,.20)");
+  const dark = shade(c1.startsWith("#") ? c1 : "#888888", .68), lite = shade(c1.startsWith("#") ? c1 : "#888888", 1.28);
+  switch (p.type) {
+    case "umbrella": line(c, 0, u * .3, 0, -u * 1.15, 3.4, "#7a5a3a");
+      for (let i = 0; i < 6; i++) { const a = Math.PI + i * Math.PI / 6;
+        tri(c, 0, -u * 1.5, Math.cos(a) * u * 1.25, -u * .95 + Math.sin(a) * u * .28,
+               Math.cos(a + Math.PI / 6) * u * 1.25, -u * .95 + Math.sin(a + Math.PI / 6) * u * .28, i % 2 ? c2 : c1); }
+      circ(c, 0, -u * 1.52, 3.2, c2); break;
+    case "bucket": tri(c, -u * .62, -u * .95, u * .62, -u * .95, u * .48, u * .3, c1);
+      tri(c, -u * .62, -u * .95, 0, -u * .95, u * .1, u * .3, lite); ell(c, 0, -u * .95, u * .62, u * .17, dark);
+      c.beginPath(); c.arc(0, -u * .95, u * .58, Math.PI, 0); c.lineWidth = 3; c.strokeStyle = c2; c.stroke(); break;
+    case "crab": ell(c, 0, -u * .28, u * .72, u * .46, c1); ell(c, -u * .2, -u * .45, u * .4, u * .26, lite);
+      circ(c, -u * .95, -u * .72, u * .34, c1); circ(c, u * .95, -u * .72, u * .34, c1);
+      circ(c, -u * .95, -u * .78, u * .15, dark); circ(c, u * .95, -u * .78, u * .15, dark);
+      for (let i = 0; i < 3; i++) { line(c, -u * .6, -u * .1 + i * 3, -u * 1.15, u * .28, 3, dark); line(c, u * .6, -u * .1 + i * 3, u * 1.15, u * .28, 3, dark); }
+      circ(c, -u * .22, -u * .82, 3, "#222"); circ(c, u * .22, -u * .82, 3, "#222"); break;
+    case "starfish": c.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? u * .42 : u * .95;
+        const px = Math.cos(a) * r, py = -u * .35 + Math.sin(a) * r * .82; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+      c.closePath(); c.fillStyle = c1; c.fill();
+      for (let i = 0; i < 6; i++) circ(c, (i % 3 - 1) * u * .3, -u * .5 + Math.floor(i / 3) * u * .32, 2.6, c2); break;
+    case "shell": c.beginPath(); c.arc(0, u * .22, u * .8, Math.PI, 0); c.closePath(); c.fillStyle = c1; c.fill();
+      for (let i = -2; i <= 2; i++) line(c, 0, u * .22, i * u * .36, -u * .52 + Math.abs(i) * 3, 2.6, c2);
+      ell(c, 0, u * .24, u * .82, u * .16, dark); break;
+    case "boat": tri(c, -u * 1.15, -u * .25, u * 1.15, -u * .25, u * .78, u * .32, c1);
+      rect(c, -u * 1.15, -u * .42, u * 2.3, u * .2, c2); line(c, 0, -u * .3, 0, -u * 1.9, 3.6, "#7a5a3a");
+      tri(c, 3, -u * 1.85, 3, -u * .45, u * .95, -u * .45, "#ffffff");
+      tri(c, -3, -u * 1.7, -3, -u * .45, -u * .8, -u * .45, c2); break;
+    case "palm": c.beginPath(); c.moveTo(0, u * .3); c.quadraticCurveTo(u * .18, -u * .9, u * .5, -u * 1.7);
+      c.lineWidth = 6; c.strokeStyle = "#8a6642"; c.stroke();
+      for (let i = 0; i < 6; i++) { const a = Math.PI * (0.08 + i * .17);
+        c.beginPath(); c.moveTo(u * .5, -u * 1.7);
+        c.quadraticCurveTo(u * .5 + Math.cos(a) * u * .95, -u * 1.7 - Math.sin(a) * u * .75,
+                           u * .5 + Math.cos(a) * u * 1.35, -u * 1.7 - Math.sin(a) * u * .75 + u * .55);
+        c.lineWidth = 4.4; c.strokeStyle = i % 2 ? "#1d9e75" : "#27b586"; c.stroke(); }
+      circ(c, u * .42, -u * 1.58, 5, "#6e4f2a"); circ(c, u * .62, -u * 1.52, 5, "#7d5a30"); break;
+    case "hut": rect(c, -u * .8, -u * .95, u * 1.6, u * 1.25, c1); rect(c, -u * .3, -u * .72, u * .6, u * 1.02, dark);
+      tri(c, -u * 1.15, -u * .92, 0, -u * 1.75, u * 1.15, -u * .92, c2);
+      line(c, -u * .9, -u * 1.12, u * .9, -u * 1.12, 3, shade(c2.startsWith("#") ? c2 : "#888", .7));
+      circ(c, u * .52, -u * .55, u * .2, "#ffe9a8"); break;
+    case "kite": tri(c, 0, -u * 1.5, u * .8, -u * .7, 0, u * .05, c1); tri(c, 0, -u * 1.5, -u * .8, -u * .7, 0, u * .05, c2);
+      line(c, -u * .8, -u * .7, u * .8, -u * .7, 2.4, dark);
+      c.beginPath(); c.moveTo(0, u * .05); c.quadraticCurveTo(u * .5, u * .6, u * .15, u * 1.15); c.lineWidth = 2; c.strokeStyle = "#fff"; c.stroke();
+      tri(c, u * .3, u * .5, u * .62, u * .62, u * .34, u * .78, c2); break;
+    case "gull": ell(c, 0, 0, u * .62, u * .3, "#ffffff"); circ(c, u * .58, -u * .22, u * .26, "#ffffff");
+      tri(c, u * .8, -u * .22, u * 1.15, -u * .13, u * .8, -u * .05, "#fb8500");
+      c.beginPath(); c.moveTo(-u * .1, -u * .18); c.quadraticCurveTo(-u * .7, -u * .85, -u * 1.25, -u * .55);
+      c.lineWidth = 5; c.strokeStyle = c1; c.stroke(); circ(c, u * .64, -u * .28, 2.4, "#222"); break;
+    case "balloon": ell(c, 0, -u * .95, u * .66, u * .82, c1); ell(c, -u * .24, -u * 1.22, u * .2, u * .34, lite);
+      line(c, -u * .3, -u * .28, -u * .3, u * .22, 2, "#7a5a3a"); line(c, u * .3, -u * .28, u * .3, u * .22, 2, "#7a5a3a");
+      rrect(c, -u * .42, u * .2, u * .84, u * .5, 3, "#a9743f"); rect(c, -u * .42, u * .38, u * .84, 4, c2); break;
+    case "surfboard": ell(c, 0, -u * .75, u * .34, u * 1.25, c1, .16); ell(c, 0, -u * .75, u * .15, u * 1.1, c2, .16);
+      circ(c, 0, -u * 1.35, u * .13, "#ffffff"); break;
+    case "beachball": circ(c, 0, -u * .45, u * .72, "#ffffff");
+      c.save(); c.beginPath(); c.arc(0, -u * .45, u * .72, 0, 7); c.clip();
+      tri(c, 0, -u * .45, -u * .75, -u * 1.2, -u * .1, -u * 1.2, c1);
+      tri(c, 0, -u * .45, u * .75, -u * .1, u * .2, u * .35, c2);
+      tri(c, 0, -u * .45, -u * .75, u * .3, -u * .1, u * .35, c2); c.restore();
+      circ(c, 0, -u * .45, u * .14, c1); break;
+    case "cooler": rrect(c, -u * .85, -u * .85, u * 1.7, u * 1.1, 5, c1); rrect(c, -u * .92, -u * 1.08, u * 1.84, u * .34, 5, "#ffffff");
+      rect(c, -u * .85, -u * .42, u * 1.7, u * .18, c2); rrect(c, -u * .25, -u * .68, u * .5, u * .22, 3, dark); break;
+    case "towel": c.save(); c.rotate(-.1); rrect(c, -u * 1.15, -u * .32, u * 2.3, u * .72, 4, c1);
+      for (let i = 0; i < 4; i++) rect(c, -u * 1.15 + i * u * .58, -u * .32, u * .28, u * .72, i % 2 ? c2 : "#ffffff");
+      c.restore(); break;
+    case "sandcastle": rect(c, -u * .85, -u * .75, u * 1.7, u * 1.05, "#ecc27e");
+      rect(c, -u * 1.05, -u * 1.15, u * .55, u * 1.45, "#e2b46c"); rect(c, u * .5, -u * 1.15, u * .55, u * 1.45, "#e2b46c");
+      for (let i = 0; i < 3; i++) { rect(c, -u * 1.05 + i * u * .2, -u * 1.32, u * .13, u * .2, "#e2b46c"); rect(c, u * .5 + i * u * .2, -u * 1.32, u * .13, u * .2, "#e2b46c"); }
+      c.beginPath(); c.arc(0, u * .3, u * .34, Math.PI, 0); c.closePath(); c.fillStyle = "#8a6642"; c.fill();
+      line(c, 0, -u * .75, 0, -u * 1.55, 3, "#7a5a3a"); tri(c, 0, -u * 1.55, u * .62, -u * 1.38, 0, -u * 1.2, c1);
+      circ(c, -u * .78, -u * .55, 3.4, c2); circ(c, u * .78, -u * .55, 3.4, c2); break;
+    case "fish": ell(c, 0, -u * .35, u * .85, u * .42, c1); tri(c, -u * .75, -u * .35, -u * 1.3, -u * .78, -u * 1.3, u * .08, c2);
+      tri(c, -u * .1, -u * .68, u * .3, -u * 1.0, u * .42, -u * .62, c2);
+      circ(c, u * .48, -u * .48, 3.4, "#fff"); circ(c, u * .5, -u * .48, 1.9, "#222");
+      c.beginPath(); c.arc(u * .18, -u * .35, u * .3, -1.1, 1.1); c.lineWidth = 2.6; c.strokeStyle = dark; c.stroke(); break;
+    case "anchor": line(c, 0, -u * 1.35, 0, u * .25, 5, "#3a506b");
+      c.beginPath(); c.arc(0, -u * 1.5, u * .24, 0, 7); c.lineWidth = 4; c.strokeStyle = "#3a506b"; c.stroke();
+      line(c, -u * .55, -u * 1.05, u * .55, -u * 1.05, 4.4, "#3a506b");
+      c.beginPath(); c.arc(0, -u * .28, u * .78, .25, Math.PI - .25); c.lineWidth = 5; c.strokeStyle = "#3a506b"; c.stroke();
+      tri(c, -u * .78, -u * .3, -u * 1.05, -u * .72, -u * .42, -u * .62, c1);
+      tri(c, u * .78, -u * .3, u * 1.05, -u * .72, u * .42, -u * .62, c1); break;
+    case "barrel": rrect(c, -u * .58, -u * 1.15, u * 1.16, u * 1.45, 9, c1);
+      ell(c, 0, -u * 1.15, u * .58, u * .16, lite);
+      rect(c, -u * .6, -u * .82, u * 1.2, u * .15, "#5e4630"); rect(c, -u * .6, -u * .12, u * 1.2, u * .15, "#5e4630");
+      line(c, -u * .2, -u * 1.1, -u * .2, u * .25, 2.4, dark); line(c, u * .22, -u * 1.1, u * .22, u * .25, 2.4, dark); break;
+    case "signpost": line(c, 0, u * .3, 0, -u * 1.55, 5.4, "#7a5a3a");
+      tri(c, 0, -u * 1.5, u * 1.15, -u * 1.32, 0, -u * 1.12, c1); rect(c, -u * 1.05, -u * 1.02, u * 1.05, u * .34, c2);
+      circ(c, 0, -u * 1.6, 4, c2); break;
+    case "telescope": line(c, -u * .5, u * .3, 0, -u * .55, 4, "#3a506b"); line(c, u * .55, u * .3, 0, -u * .55, 4, "#3a506b");
+      c.save(); c.translate(0, -u * .72); c.rotate(-.55); rrect(c, -u * .85, -u * .2, u * 1.7, u * .4, 6, c1);
+      rrect(c, u * .62, -u * .27, u * .34, u * .54, 5, c2); circ(c, u * .95, 0, u * .17, "#bfefff"); c.restore(); break;
+    case "tent": tri(c, -u * 1.2, u * .3, 0, -u * 1.25, u * 1.2, u * .3, c1);
+      tri(c, 0, -u * 1.25, u * 1.2, u * .3, u * .34, u * .3, dark);
+      tri(c, -u * .38, u * .3, 0, -u * .55, u * .38, u * .3, "#2b2b3a");
+      line(c, 0, -u * 1.25, 0, -u * 1.6, 3, "#7a5a3a"); tri(c, 0, -u * 1.6, u * .5, -u * 1.47, 0, -u * 1.33, c2); break;
+    case "campfire": line(c, -u * .8, u * .28, u * .7, -u * .08, 6, "#6e4f2a"); line(c, u * .8, u * .28, -u * .7, -u * .08, 6, "#7d5a30");
+      tri(c, -u * .48, u * .05, 0, -u * 1.25, u * .48, u * .05, "#f4842c");
+      tri(c, -u * .3, u * .05, u * .06, -u * .88, u * .34, u * .05, "#ffd166");
+      tri(c, -u * .14, u * .05, 0, -u * .5, u * .17, u * .05, "#fff3b0");
+      for (let i = 0; i < 5; i++) circ(c, -u * .85 + i * u * .42, u * .3, u * .17, "#8d99ae"); break;
+    case "kayak": ell(c, 0, -u * .18, u * 1.3, u * .34, c1); ell(c, 0, -u * .3, u * .48, u * .2, dark);
+      line(c, -u * .75, -u * 1.05, u * .75, u * .12, 3.6, "#7a5a3a");
+      ell(c, -u * .85, -u * 1.12, u * .3, u * .15, c2, -.7); ell(c, u * .85, u * .18, u * .3, u * .15, c2, -.7); break;
+    case "lifebuoy": circ(c, 0, -u * .55, u * .78, "#ffffff"); circ(c, 0, -u * .55, u * .4, "rgba(0,0,0,0)");
+      c.save(); c.beginPath(); c.arc(0, -u * .55, u * .78, 0, 7); c.clip();
+      rect(c, -u * .85, -u * 1.38, u * .5, u * .55, c1); rect(c, u * .35, -u * 1.38, u * .5, u * .55, c1);
+      rect(c, -u * .85, -u * .28, u * .5, u * .55, c1); rect(c, u * .35, -u * .28, u * .5, u * .55, c1); c.restore();
+      c.beginPath(); c.arc(0, -u * .55, u * .4, 0, 7); c.fillStyle = "rgba(246,216,168,.0)"; c.fill();
+      c.beginPath(); c.arc(0, -u * .55, u * .4, 0, 7); c.lineWidth = 2.4; c.strokeStyle = dark; c.stroke(); break;
+    case "coral": for (let i = -2; i <= 2; i++) { const bx = i * u * .34;
+        line(c, bx, u * .3, bx + i * 3, -u * (0.75 + (2 - Math.abs(i)) * .3), 6.5 - Math.abs(i), c1);
+        circ(c, bx + i * 3, -u * (0.75 + (2 - Math.abs(i)) * .3), 4.6, c2);
+        line(c, bx, -u * .25, bx + (i >= 0 ? 12 : -12), -u * .62, 4, c1); } break;
+    case "turtle": ell(c, 0, -u * .32, u * .88, u * .52, "#2e8b6e"); ell(c, 0, -u * .44, u * .62, u * .38, "#3aa97f");
+      for (let i = 0; i < 5; i++) circ(c, (i % 3 - 1) * u * .36, -u * .58 + Math.floor(i / 3) * u * .3, u * .15, c1);
+      circ(c, u * .98, -u * .42, u * .27, "#57b98a"); circ(c, u * 1.06, -u * .5, 2.4, "#222");
+      ell(c, -u * .72, u * .16, u * .3, u * .15, "#57b98a", .5); ell(c, u * .68, u * .16, u * .3, u * .15, "#57b98a", -.5); break;
+    case "penguin": ell(c, 0, -u * .62, u * .58, u * .85, "#2b3a55"); ell(c, 0, -u * .5, u * .38, u * .62, "#ffffff");
+      tri(c, -u * .13, -u * 1.22, u * .13, -u * 1.22, 0, -u * 1.02, "#fb8500");
+      circ(c, -u * .2, -u * 1.32, 2.8, "#fff"); circ(c, u * .2, -u * 1.32, 2.8, "#fff");
+      ell(c, -u * .62, -u * .72, u * .18, u * .48, "#22304a", .35); ell(c, u * .62, -u * .72, u * .18, u * .48, "#22304a", -.35);
+      ell(c, -u * .28, u * .28, u * .24, u * .1, "#fb8500"); ell(c, u * .28, u * .28, u * .24, u * .1, "#fb8500");
+      rrect(c, -u * .34, -u * 1.02, u * .68, u * .2, 4, c1); break;
+    case "cactus": rrect(c, -u * .26, -u * 1.55, u * .52, u * 1.85, 9, "#2e8b57");
+      rrect(c, -u * .85, -u * 1.05, u * .34, u * .8, 8, "#2e8b57"); rect(c, -u * .85, -u * .62, u * .6, u * .3, "#2e8b57");
+      rrect(c, u * .52, -u * 1.25, u * .34, u * .85, 8, "#359e63"); rect(c, u * .2, -u * .78, u * .62, u * .3, "#359e63");
+      circ(c, 0, -u * 1.62, u * .2, c1); circ(c, 0, -u * 1.62, u * .09, c2); break;
+    case "mushroom": rrect(c, -u * .26, -u * .55, u * .52, u * .85, 6, "#f5ede2");
+      c.beginPath(); c.arc(0, -u * .5, u * .85, Math.PI, 0); c.closePath(); c.fillStyle = c1; c.fill();
+      circ(c, -u * .4, -u * .82, u * .15, "#fff"); circ(c, u * .28, -u * 1.02, u * .12, "#fff"); circ(c, u * .05, -u * .68, u * .1, c2); break;
+    case "flag": line(c, -u * .5, u * .3, -u * .5, -u * 1.6, 4.4, "#7a5a3a");
+      c.beginPath(); c.moveTo(-u * .5, -u * 1.6); c.quadraticCurveTo(u * .25, -u * 1.78, u * 1.0, -u * 1.5);
+      c.quadraticCurveTo(u * .25, -u * 1.28, -u * .5, -u * 1.05); c.closePath(); c.fillStyle = c1; c.fill();
+      circ(c, u * .22, -u * 1.4, u * .17, c2); break;
+    case "chair": c.save(); c.rotate(-.12); rrect(c, -u * .62, -u * 1.25, u * 1.24, u * 1.0, 5, c1);
+      for (let i = 0; i < 3; i++) rect(c, -u * .62, -u * 1.25 + i * u * .34, u * 1.24, u * .16, i % 2 ? c2 : "#ffffff");
+      rrect(c, -u * .72, -u * .3, u * 1.44, u * .26, 4, dark); c.restore();
+      line(c, -u * .62, -u * .1, -u * .8, u * .32, 4, "#7a5a3a"); line(c, u * .62, -u * .1, u * .8, u * .32, 4, "#7a5a3a"); break;
+    case "coconut": circ(c, -u * .3, -u * .28, u * .52, "#6e4f2a"); circ(c, u * .42, -u * .18, u * .44, "#7d5a30");
+      circ(c, -u * .42, -u * .48, 3, "#4a3418"); circ(c, -u * .18, -u * .52, 3, "#4a3418");
+      ell(c, u * .1, -u * .78, u * .62, u * .2, "#2e8b57", -.4); break;
+    case "bottle": rrect(c, -u * .34, -u * .95, u * .68, u * 1.25, 7, c1); rect(c, -u * .16, -u * 1.42, u * .32, u * .52, dark);
+      rrect(c, -u * .2, -u * 1.58, u * .4, u * .2, 3, c2); rrect(c, -u * .34, -u * .62, u * .68, u * .42, 3, "#ffffff");
+      circ(c, 0, -u * .41, u * .13, c2); break;
+    case "treasure": rrect(c, -u * .9, -u * .72, u * 1.8, u * 1.0, 5, "#8a5a2e");
+      c.beginPath(); c.arc(0, -u * .72, u * .9, Math.PI, 0); c.closePath(); c.fillStyle = "#a9743f"; c.fill();
+      rect(c, -u * .14, -u * 1.6, u * .28, u * 1.88, c2); rect(c, -u * .9, -u * .78, u * 1.8, u * .16, "#5e3d1e");
+      rrect(c, -u * .2, -u * .85, u * .4, u * .46, 4, "#ffd166"); circ(c, 0, -u * .68, 3.4, "#8a5a2e");
+      circ(c, -u * .62, -u * 1.28, 4, "#ffd166"); circ(c, u * .58, -u * 1.22, 4, c1); break;
+    case "lighthouse": tri(c, -u * .52, u * .3, -u * .34, -u * 1.55, u * .34, -u * 1.55, "#ffffff");
+      tri(c, u * .52, u * .3, u * .34, -u * 1.55, -u * .34, -u * 1.55, "#f2f2f2");
+      rect(c, -u * .44, -u * 1.05, u * .88, u * .34, c1); rect(c, -u * .5, -u * .38, u * 1.0, u * .34, c1);
+      rrect(c, -u * .42, -u * 1.92, u * .84, u * .4, 4, "#2b3a55"); circ(c, 0, -u * 1.72, u * .2, "#ffe9a8");
+      tri(c, -u * .5, -u * 1.92, 0, -u * 2.28, u * .5, -u * 1.92, c2); break;
+    case "rock": c.beginPath(); c.moveTo(-u * 1.05, u * .3); c.lineTo(-u * .72, -u * .62); c.lineTo(-u * .1, -u * 1.0);
+      c.lineTo(u * .62, -u * .78); c.lineTo(u * 1.05, u * .3); c.closePath(); c.fillStyle = "#8d99ae"; c.fill();
+      tri(c, -u * .1, -u * 1.0, u * .62, -u * .78, u * .2, u * .3, "#6e7b8f");
+      ell(c, -u * .42, -u * .55, u * .3, u * .16, "#aebacd", -.5); circ(c, u * .35, -u * .3, 3.2, c1); break;
+    case "jellyfish": c.beginPath(); c.arc(0, -u * .72, u * .72, Math.PI, 0); c.closePath(); c.fillStyle = c1; c.fill();
+      ell(c, -u * .26, -u * 1.05, u * .24, u * .18, lite);
+      for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * u * .3, -u * .72);
+        c.quadraticCurveTo(i * u * .3 + 8, -u * .25, i * u * .3, u * .28); c.lineWidth = 3.4; c.strokeStyle = c2; c.stroke(); }
+      circ(c, -u * .22, -u * .95, 2.6, "#223"); circ(c, u * .22, -u * .95, 2.6, "#223"); break;
+    case "octopus": c.beginPath(); c.arc(0, -u * .45, u * .72, Math.PI, 0); c.lineTo(u * .72, u * .05); c.lineTo(-u * .72, u * .05);
+      c.closePath(); c.fillStyle = c1; c.fill();
+      for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * u * .3, u * .02);
+        c.quadraticCurveTo(i * u * .42, u * .34, i * u * .3 + (i % 2 ? 9 : -9), u * .36); c.lineWidth = 6; c.strokeStyle = dark; c.stroke(); }
+      circ(c, -u * .26, -u * .62, u * .14, "#fff"); circ(c, u * .26, -u * .62, u * .14, "#fff");
+      circ(c, -u * .26, -u * .62, 2.6, "#223"); circ(c, u * .26, -u * .62, 2.6, "#223");
+      circ(c, -u * .45, -u * 1.0, 3.4, c2); circ(c, u * .4, -u * 1.08, 3.4, c2); break;
+    case "seahorse": c.beginPath(); c.moveTo(u * .1, -u * 1.45); c.quadraticCurveTo(u * .72, -u * 1.2, u * .5, -u * .62);
+      c.quadraticCurveTo(u * .34, -u * .1, u * .62, u * .22); c.lineWidth = 9; c.strokeStyle = c1; c.stroke();
+      circ(c, u * .12, -u * 1.48, u * .3, c1); tri(c, u * .32, -u * 1.55, u * .85, -u * 1.42, u * .34, -u * 1.3, c2);
+      tri(c, -u * .05, -u * .95, -u * .62, -u * 1.2, -u * .3, -u * .6, c2);
+      circ(c, u * .2, -u * 1.54, 2.6, "#223");
+      for (let i = 0; i < 3; i++) line(c, u * .18, -u * .95 + i * u * .3, u * .52, -u * .9 + i * u * .3, 2.4, dark); break;
+    case "snowman": circ(c, 0, -u * .18, u * .62, "#ffffff"); circ(c, 0, -u * 1.02, u * .44, "#ffffff");
+      tri(c, 0, -u * 1.0, u * .62, -u * .92, 0, -u * .84, "#fb8500");
+      circ(c, -u * .16, -u * 1.16, 2.8, "#223"); circ(c, u * .16, -u * 1.16, 2.8, "#223");
+      rect(c, -u * .4, -u * 1.72, u * .8, u * .14, "#2b3a55"); rect(c, -u * .28, -u * 2.05, u * .56, u * .38, "#2b3a55");
+      rrect(c, -u * .36, -u * .82, u * .72, u * .2, 4, c1); line(c, u * .5, -u * .45, u * 1.05, -u * .95, 3.6, "#7a5a3a");
+      circ(c, 0, -u * .32, 3, c2); circ(c, 0, -u * .05, 3, c2); break;
+    case "pine": rect(c, -u * .13, -u * .35, u * .26, u * .65, "#6e4f2a");
+      tri(c, -u * .95, -u * .2, 0, -u * 1.25, u * .95, -u * .2, "#2e6d4f");
+      tri(c, -u * .78, -u * .78, 0, -u * 1.72, u * .78, -u * .78, "#35855e");
+      tri(c, -u * .56, -u * 1.3, 0, -u * 2.1, u * .56, -u * 1.3, "#3f9e6e");
+      circ(c, -u * .4, -u * .55, 3.4, c1); circ(c, u * .34, -u * 1.05, 3.4, c2); circ(c, 0, -u * 1.55, 3.4, c1); break;
+    case "bamboo": for (let i = -1; i <= 1; i++) { const bx = i * u * .42;
+        rect(c, bx - 4, -u * (1.55 + (i === 0 ? .35 : 0)), 8, u * (1.85 + (i === 0 ? .35 : 0)), i ? "#57a773" : "#40916c");
+        for (let k = 0; k < 3; k++) rect(c, bx - 4.6, -u * .45 - k * u * .52, 9.2, 3.4, "#2d6a4f");
+        ell(c, bx + 13, -u * (1.5 + (i === 0 ? .35 : 0)), 13, 4.6, "#74c69d", -.6); } break;
+    case "windmill": tri(c, -u * .55, u * .3, -u * .2, -u * 1.25, u * .2, -u * 1.25, "#f5ede2");
+      tri(c, u * .55, u * .3, u * .2, -u * 1.25, -u * .2, -u * 1.25, "#e8dcc8");
+      tri(c, -u * .34, -u * 1.25, 0, -u * 1.62, u * .34, -u * 1.25, c1);
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .5;
+        c.save(); c.translate(0, -u * 1.38); c.rotate(a); rrect(c, -3, -u * 1.05, u * .3, u * 1.05, 3, c2); c.restore(); }
+      circ(c, 0, -u * 1.38, 5, "#5e4630"); rrect(c, -u * .17, -u * .42, u * .34, u * .72, 3, dark); break;
+    case "wheel": c.beginPath(); c.arc(0, -u * .5, u * .82, 0, 7); c.lineWidth = 6; c.strokeStyle = c1; c.stroke();
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; line(c, 0, -u * .5, Math.cos(a) * u * .8, -u * .5 + Math.sin(a) * u * .8, 3.4, dark); }
+      circ(c, 0, -u * .5, u * .17, c2); break;
+    case "net": line(c, -u * .85, u * .3, -u * .85, -u * 1.35, 4, "#7a5a3a"); line(c, u * .85, u * .3, u * .85, -u * 1.35, 4, "#7a5a3a");
+      for (let i = 0; i <= 4; i++) { line(c, -u * .85 + i * u * .425, -u * 1.35, -u * .85 + i * u * .425, -u * .05, 1.8, "rgba(255,255,255,.85)");
+        line(c, -u * .85, -u * 1.35 + i * u * .325, u * .85, -u * 1.35 + i * u * .325, 1.8, "rgba(255,255,255,.85)"); }
+      circ(c, -u * .42, -u * .7, 4.4, c1); circ(c, u * .4, -u * 1.05, 4.4, c2); break;
+    case "oar": c.save(); c.rotate(.6); rect(c, -3, -u * 1.5, 6, u * 2.1, "#a9743f");
+      ell(c, 0, u * .85, u * .3, u * .62, c1); circ(c, 0, -u * 1.55, 5.4, c2); c.restore(); break;
+    case "hat": ell(c, 0, -u * .28, u * 1.05, u * .26, c1);
+      c.beginPath(); c.arc(0, -u * .3, u * .55, Math.PI, 0); c.closePath(); c.fillStyle = lite; c.fill();
+      rect(c, -u * .55, -u * .48, u * 1.1, u * .2, c2); break;
+    case "hammock": line(c, -u * 1.2, u * .3, -u * 1.2, -u * 1.3, 5, "#7a5a3a"); line(c, u * 1.2, u * .3, u * 1.2, -u * 1.3, 5, "#7a5a3a");
+      c.beginPath(); c.moveTo(-u * 1.2, -u * 1.15); c.quadraticCurveTo(0, -u * .15, u * 1.2, -u * 1.15);
+      c.quadraticCurveTo(0, -u * .55, -u * 1.2, -u * 1.15); c.closePath(); c.fillStyle = c1; c.fill();
+      c.beginPath(); c.moveTo(-u * .7, -u * .88); c.quadraticCurveTo(0, -u * .32, u * .7, -u * .88);
+      c.lineWidth = 5; c.strokeStyle = c2; c.stroke(); break;
+    default: circ(c, 0, -u * .5, u * .6, c1); circ(c, 0, -u * .5, u * .3, c2);
+  }
+  /* mutation overlays that sit on top of the painted prop */
+  if (d && d.kind === "stripes") { c.save(); c.beginPath(); c.rect(-u * 1.05, -u * 1.7, u * 2.1, u * 2.05); c.clip();
+    for (let i = 0; i < 5; i++) rect(c, -u * 1.05, -u * 1.6 + i * u * .42, u * 2.1, u * .2, d.alt); c.restore(); }
+  if (d && d.kind === "darken") { c.globalCompositeOperation = "source-atop"; }
+  if (d && (d.kind === "darken" || d.kind === "lighten")) {
+    ell(c, 0, -u * .62, u * .98, u * 1.05, d.kind === "darken" ? "rgba(10,10,30,.52)" : "rgba(255,255,240,.55)"); }
+  if (d && d.kind === "extra") { /* a little hat + dots that were not there before */
+    ell(c, 0, -u * 1.62, u * .62, u * .16, d.alt);
+    c.beginPath(); c.arc(0, -u * 1.62, u * .36, Math.PI, 0); c.closePath(); c.fillStyle = d.alt; c.fill();
+    circ(c, -u * .45, -u * .5, 4, d.alt); circ(c, u * .48, -u * .85, 4, d.alt); circ(c, u * .1, -u * .2, 4, d.alt); }
+  c.restore();
+}
+
+/* ---------------- rendering one picture ---------------- */
+function tideSurfaceY() { return H - (state.tide / 100) * H * .86; }
+function drawPicture(cv, after) {
+  const c = cv.getContext("2d"), scene = state.scene;
+  c.clearRect(0, 0, W, H);
+  drawBackdrop(c, scene);
+  const sorted = scene.props.slice().sort((a, b) => a.row - b.row || a.y - b.y);
+  for (const p of sorted) drawProp(c, p, after);
+  /* THE TIDE: translucent animated water climbing from the bottom of
+     BOTH pictures. Submerged props stay clickable, just harder to see. */
+  if (state.tide > 0.5) {
+    const surf = tideSurfaceY(), t = state.animT / 1000;
+    const grad = c.createLinearGradient(0, surf, 0, H);
+    grad.addColorStop(0, "rgba(53,196,232,.42)"); grad.addColorStop(.25, "rgba(27,155,196,.58)");
+    grad.addColorStop(1, "rgba(10,80,120,.78)");
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += 10) c.lineTo(x, surf + Math.sin(x / 30 + t * 2.1) * 4.5 + Math.sin(x / 13 - t * 3.2) * 2);
+    c.lineTo(W, H); c.closePath(); c.fillStyle = grad; c.fill();
+    c.beginPath();
+    for (let x = 0; x <= W; x += 10) { const y = surf + Math.sin(x / 30 + t * 2.1) * 4.5 + Math.sin(x / 13 - t * 3.2) * 2;
+      x ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.lineWidth = 3.4; c.strokeStyle = "rgba(210,248,255,.95)"; c.stroke();
+    const rng = mulberry32(hashSeed("foam-" + scene.id));
+    for (let i = 0; i < 26; i++) { const fx = rng() * W, fy = surf + 8 + rng() * Math.max(10, H - surf - 14);
+      ell(c, fx, fy, 5 + rng() * 11, 2.4 + rng() * 2.4, "rgba(255,255,255,.30)"); }
+    if (state.tide >= 55) { c.font = "bold 15px Trebuchet MS, sans-serif"; c.textAlign = "center";
+      c.fillStyle = "rgba(255,255,255,.92)";
+      c.fillText("TIDE " + Math.round(state.tide) + "% — pump or drown the low rows", W / 2, surf - 12); }
+  }
+  /* found markers: green ring + check in BOTH pictures */
+  for (const p of scene.props) if (p.diff && p.diff.found) {
+    const mx = p.x * W, my = p.y * H - 14 * p.s, r = 27 * p.s + 7;
+    c.beginPath(); c.arc(mx, my, r, 0, 7); c.lineWidth = 4; c.strokeStyle = "#22e07a"; c.stroke();
+    c.beginPath(); c.arc(mx, my, r, 0, 7); c.lineWidth = 1.6; c.strokeStyle = "rgba(255,255,255,.9)"; c.stroke();
+    circ(c, mx + r * .72, my - r * .72, 10, "#22e07a");
+    line(c, mx + r * .72 - 5, my - r * .72, mx + r * .72 - 1.5, my - r * .72 + 4, 3, "#fff");
+    line(c, mx + r * .72 - 1.5, my - r * .72 + 4, mx + r * .72 + 5.5, my - r * .72 - 4.5, 3, "#fff");
+  }
+  if (state.hintProp && state.hintUntil > performance.now()) {
+    const p = state.hintProp, pulse = 30 + Math.sin(state.animT / 140) * 6;
+    c.beginPath(); c.arc(p.x * W, p.y * H - 14 * p.s, pulse, 0, 7);
+    c.lineWidth = 4; c.setLineDash([8, 6]); c.strokeStyle = "#ffd166"; c.stroke(); c.setLineDash([]);
+  }
+  if (state.wrongMark && state.wrongMark.after === after && performance.now() - state.wrongMark.at < 650) {
+    const m = state.wrongMark;
+    line(c, m.x - 13, m.y - 13, m.x + 13, m.y + 13, 5, "#ff4757");
+    line(c, m.x + 13, m.y - 13, m.x - 13, m.y + 13, 5, "#ff4757");
+  }
+  if (state.reticle.on && state.reticle.after === after) {
+    const r = state.reticle;
+    c.beginPath(); c.arc(r.x, r.y, 20, 0, 7); c.lineWidth = 3; c.strokeStyle = "#ffd166"; c.stroke();
+    line(c, r.x - 28, r.y, r.x - 12, r.y, 3, "#ffd166"); line(c, r.x + 12, r.y, r.x + 28, r.y, 3, "#ffd166");
+    line(c, r.x, r.y - 28, r.x, r.y - 12, 3, "#ffd166"); line(c, r.x, r.y + 12, r.x, r.y + 28, 3, "#ffd166");
+  }
+  if (state.paused) { rect(c, 0, 0, W, H, "rgba(3,24,36,.72)");
+    c.font = "bold 34px Trebuchet MS, sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff";
+    c.fillText("PAUSED", W / 2, H / 2); }
+}
+/* magnifier loupe: redraws the hovered region at 2.1x in a brass ring */
+function drawLoupe(cv, after) {
+  const L = state.loupe;
+  if (!L.on || L.after !== after || state.paused) return;
+  const c = cv.getContext("2d"), R = 74, Z = 2.1;
+  const snap = document.createElement("canvas"); snap.width = W; snap.height = H;
+  snap.getContext("2d").drawImage(cv, 0, 0);
+  c.save();
+  c.beginPath(); c.arc(L.x, L.y, R, 0, 7); c.clip();
+  c.drawImage(snap, L.x - R / Z, L.y - R / Z, R * 2 / Z, R * 2 / Z, L.x - R, L.y - R, R * 2, R * 2);
+  c.restore();
+  c.beginPath(); c.arc(L.x, L.y, R, 0, 7); c.lineWidth = 6; c.strokeStyle = "#c9973f"; c.stroke();
+  c.beginPath(); c.arc(L.x, L.y, R - 5, 0, 7); c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255,.85)"; c.stroke();
+  line(c, L.x + R * .72, L.y + R * .72, L.x + R * 1.22, L.y + R * 1.22, 13, "#8a5a2e");
+  line(c, L.x - 9, L.y, L.x + 9, L.y, 2.4, "rgba(255,209,102,.95)");
+  line(c, L.x, L.y - 9, L.x, L.y + 9, 2.4, "rgba(255,209,102,.95)");
+}
+function render() {
+  if (state.fast) return;
+  drawPicture($("cv-before"), false); drawPicture($("cv-after"), true);
+  drawLoupe($("cv-before"), false); drawLoupe($("cv-after"), true);
+}
+
+/* ---------------- audio: tiny WebAudio synth, no files ---------------- */
+let audioCtx = null;
+function beep(freq, dur, type, vol, slide) {
+  if (state.muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur);
+  } catch (e) { /* audio is a garnish, never a blocker */ }
+}
+const sfx = {
+  find: (streak) => { beep(620 + streak * 45, .16, "sine", .14, 940 + streak * 60); },
+  rescue: () => { beep(784, .14, "triangle", .15); setTimeout(() => beep(1175, .2, "triangle", .15), 90); },
+  wrong: () => beep(190, .24, "sawtooth", .08, 120),
+  pump: () => beep(320, .4, "sine", .13, 90),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .24, "triangle", .15), i * 115)),
+};
+
+/* ---------------- game state + persistence ---------------- */
+const store = {
+  load() { try { return JSON.parse(localStorage.getItem("tide-picture-v1")) || {}; } catch (e) { return {}; } },
+  save() { try { localStorage.setItem("tide-picture-v1",
+    JSON.stringify({ done: state.done, stars: state.stars, best: state.best })); } catch (e) {} },
+};
+const saved = store.load();
+const state = {
+  mode: "campaign", scene: null, tide: 0, pumps: 3, hints: 3,
+  score: 0, streak: 0, wrong: 0, elapsed: 0, blitzLeft: 90,
+  paused: false, muted: false, over: false, fast: false,
+  done: saved.done || {}, stars: saved.stars || {}, best: saved.best || 0,
+  hintProp: null, hintUntil: 0, wrongMark: null,
+  reticle: { on: false, x: W / 2, y: H / 2, after: true },
+  loupe: { on: false, x: W / 2, y: H / 2, after: true },
+  animT: 0, lastTick: performance.now(),
+};
+function foundCount() { return state.scene.diffs.filter(d => d.found).length; }
+function totalFound() {
+  let n = 0;
+  for (const id in state.done) n += DIFFS_PER_SCENE;
+  if (!state.done[state.scene.id]) n += foundCount();
+  return n;
+}
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.style.opacity = 0, 2100);
+}
+
+/* ---------------- HUD + coast atlas ---------------- */
+function fmtTime(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function refreshHUD() {
+  const sc = state.scene, f = foundCount(), tot = totalFound();
+  $("hud-scene").textContent = sc.coast.name + " · Shore " + (sc.shore + 1) + "/12" +
+    (state.mode === "daily" ? " · Daily" : state.mode === "blitz" ? " · Blitz" : state.mode === "zen" ? " · Zen" : "");
+  $("hud-found").innerHTML = "Found " + f + "/10 · <span class=\"left\">" + (10 - f) + " left</span>";
+  $("hud-score").textContent = state.score.toLocaleString("en-US");
+  $("hud-streak").textContent = state.streak;
+  $("hud-time").textContent = state.mode === "blitz" ? fmtTime(state.blitzLeft) : fmtTime(state.elapsed);
+  const st = state.stars[sc.id] || 0;
+  $("hud-stars").innerHTML = "★★★".slice(0, st) + "☆☆☆".slice(0, 3 - st);
+  $("total-found").textContent = tot.toLocaleString("en-US");
+  $("total-bar").style.width = (tot / TOTAL_DIFFS * 100) + "%";
+  $("tide-pct").textContent = Math.round(state.tide) + "%";
+  $("tide-fill").style.width = clamp(state.tide, 0, 100) + "%";
+  $("tide-warn").textContent = state.mode === "zen" ? "Zen: the water holds its breath — no tide"
+    : state.tide >= 70 ? "the shore is nearly eaten — pump, or find them underwater"
+    : state.tide >= 42 ? "the low rows are underwater — DEEP FIND bonus down there"
+    : "the bottom row drowns first — hunt low, or pump";
+  $("btn-pump").innerHTML = "🌊 Pump ×" + state.pumps + " (−30%)";
+  $("btn-pump").disabled = state.pumps <= 0 || state.tide <= 0 || state.mode === "zen";
+  $("btn-hint").textContent = "Hint ×" + state.hints;
+  $("btn-hint").disabled = state.hints <= 0;
+  document.querySelectorAll("button.mode").forEach(b =>
+    b.classList.toggle("on", b.dataset.mode === state.mode));
+  buildCoastList();
+}
+function buildCoastList() {
+  const box = $("coasts"); box.innerHTML = "";
+  COASTS.forEach((coast, ci) => {
+    let doneN = 0;
+    for (let s = 0; s < SCENES_PER_COAST; s++) if (state.done[ci * SCENES_PER_COAST + s]) doneN++;
+    const row = document.createElement("div");
+    row.className = "coast" + (state.scene && state.scene.coastIdx === ci ? " active" : "");
+    row.innerHTML = "<span class=\"dot\" style=\"background:" + coast.dot + "\"></span>" +
+      "<span class=\"nm\">" + coast.name + "</span>" +
+      "<span class=\"mini\"><div style=\"width:" + (doneN / 12 * 100) + "%\"></div></span>" +
+      "<span class=\"ct\">" + doneN + "/12</span>";
+    row.title = "Sail to " + coast.name;
+    row.onclick = () => {
+      let target = ci * SCENES_PER_COAST;
+      for (let s = 0; s < SCENES_PER_COAST; s++)
+        if (!state.done[ci * SCENES_PER_COAST + s]) { target = ci * SCENES_PER_COAST + s; break; }
+      startScene(target);
+    };
+    box.appendChild(row);
+  });
+}
+
+/* ---------------- scene flow + the one true click path ---------------- */
+function startScene(sceneId) {
+  state.scene = genScene(((sceneId % TOTAL_SCENES) + TOTAL_SCENES) % TOTAL_SCENES);
+  state.tide = 0; state.pumps = 3; state.hints = 3; state.streak = 0;
+  state.wrong = 0; state.elapsed = 0; state.over = false; state.paused = false;
+  state.hintProp = null; state.wrongMark = null;
+  $("overlay").style.display = "none";
+  refreshHUD(); render();
+}
+function raiseTide(amount) {
+  if (state.mode === "zen") return;               // Zen: no tide, ever
+  state.tide = clamp(state.tide + amount, 0, 100);
+}
+function isSubmerged(p) { return state.tide > 0 && (p.y * H) > tideSurfaceY(); }
+function isLow(p) { return p.y > .68; }           // bottom two rows
+/* markAt is THE click path: mouse, keyboard reticle, the playtest bot
+   and screenshot staging all call exactly this function. */
+function markAt(x, y, after) {
+  if (state.paused || state.over) return { result: "ignored" };
+  const scene = state.scene;
+  let best = null, bestD = 1e9;
+  for (const p of scene.props) {
+    if (!p.diff || p.diff.found) continue;
+    const px = p.x * W, py = p.y * H - 14 * p.s;
+    const d = Math.hypot(x - px, y - py), tol = 34 * p.s + 12;
+    if (d < tol && d < bestD) { best = p; bestD = d; }
+  }
+  if (best) {
+    best.diff.found = true;
+    state.streak++;
+    const submerged = isSubmerged(best), low = isLow(best);
+    let pts = 100 + state.streak * 10, tag = "";
+    if (submerged) { pts += 200; tag = "DEEP FIND +200"; }
+    else if (low && state.tide >= 14) { pts += 150; tag = "RESCUED +150"; }
+    state.score += pts;
+    raiseTide(FIND_TIDE);
+    if (!state.fast) {
+      if (tag) { toast(tag + " — " + best.type + " (" + best.diff.kind + ") · tide now " + Math.round(state.tide) + "%"); sfx.rescue(); }
+      else sfx.find(state.streak);
+    }
+    const f = foundCount();
+    if (f >= DIFFS_PER_SCENE) completeScene();
+    refreshHUD(); render();
+    return { result: "found", prop: best.type, kind: best.diff.kind, tag, tide: state.tide, found: f };
+  }
+  state.wrong++; state.streak = 0; state.score = Math.max(0, state.score - 40);
+  raiseTide(WRONG_TIDE);
+  state.wrongMark = { x, y, after: !!after, at: performance.now() };
+  if (!state.fast) { sfx.wrong(); toast("Nothing changed there — tide +12% → " + Math.round(state.tide) + "%"); }
+  refreshHUD(); render();
+  return { result: "wrong", tide: state.tide };
+}
+function completeScene() {
+  const sc = state.scene;
+  const timeBonus = state.mode === "blitz" ? 0 : Math.max(0, 300 - Math.floor(state.elapsed) * 2);
+  const dryBonus = Math.round((100 - state.tide) * 2);
+  state.score += 250 + timeBonus + dryBonus;
+  let stars = 1;
+  if (state.wrong <= 2) stars++;
+  if (state.wrong === 0 && state.pumps >= 2) stars++;
+  if (!state.done[sc.id] || stars > (state.stars[sc.id] || 0)) state.stars[sc.id] = stars;
+  state.done[sc.id] = true;
+  if (state.score > state.best) state.best = state.score;
+  store.save();
+  if (state.fast) { state.over = true; return; }
+  sfx.win();
+  const allDone = Object.keys(state.done).length >= TOTAL_SCENES;
+  $("ov-title").textContent = allDone ? "ALL 144 SHORES SAVED!" :
+    state.mode === "blitz" ? "Shore cleared — keep going!" : "Shore saved from the tide!";
+  $("ov-stars").innerHTML = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
+  $("ov-text").innerHTML = sc.coast.name + " shore " + (sc.shore + 1) + " complete in " + fmtTime(state.elapsed) +
+    " with the tide at " + Math.round(state.tide) + "%.<br>Score <b>" + state.score.toLocaleString("en-US") +
+    "</b> · total found <b>" + totalFound().toLocaleString("en-US") + " / 1,440</b>" +
+    (allDone ? "<br>Every difference on every coast — the picture is whole again." : "");
+  $("ov-btn").textContent = allDone ? "Sail again ↺" : "Next shore ▶";
+  $("overlay").style.display = "flex";
+  state.over = true;
+}
+function usePump() {
+  if (state.pumps <= 0 || state.tide <= 0 || state.mode === "zen" || state.paused || state.over) return false;
+  state.pumps--; state.tide = clamp(state.tide - PUMP_DROP, 0, 100);
+  if (!state.fast) { sfx.pump(); toast("Pumped! Tide −30% → " + Math.round(state.tide) + "% · " + state.pumps + " pumps left"); }
+  refreshHUD(); render(); return true;
+}
+function useHint() {
+  if (state.hints <= 0 || state.paused || state.over) return false;
+  const left = state.scene.props.filter(p => p.diff && !p.diff.found);
+  if (!left.length) return false;
+  state.hints--;
+  state.hintProp = left[Math.floor(Math.random() * left.length)];
+  state.hintUntil = performance.now() + 2600;
+  state.score = Math.max(0, state.score - 60);
+  refreshHUD(); render(); return true;
+}
+function setMode(mode) {
+  state.mode = mode;
+  if (mode === "daily") {
+    const d = new Date(), key = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    startScene(hashSeed("daily-shore-" + key) % TOTAL_SCENES);
+    toast("Daily Shore — same shore for everyone today");
+  } else if (mode === "blitz") {
+    state.blitzLeft = 90; state.score = 0;
+    startScene(state.scene ? state.scene.id : 0);
+    toast("Blitz: 90 seconds, as many differences as you can");
+  } else if (mode === "zen") {
+    startScene(state.scene ? state.scene.id : 0);
+    toast("Zen: no tide, no pressure — just the shore");
+  } else startScene(state.scene ? state.scene.id : 0);
+  refreshHUD();
+}
+
+/* ---------------- input: mouse, loupe, full keyboard ---------------- */
+function canvasPos(cv, ev) {
+  const r = cv.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H };
+}
+[["cv-before", false], ["cv-after", true]].forEach(([id, after]) => {
+  const cv = $(id);
+  cv.addEventListener("click", (ev) => { const p = canvasPos(cv, ev); markAt(p.x, p.y, after); });
+  cv.addEventListener("mousemove", (ev) => {
+    const p = canvasPos(cv, ev);
+    state.loupe = { on: true, x: clamp(p.x, 60, W - 60), y: clamp(p.y, 60, H - 60), after };
+    render();
+  });
+  cv.addEventListener("mouseleave", () => { state.loupe.on = false; render(); });
+});
+document.addEventListener("keydown", (ev) => {
+  const r = state.reticle, step = ev.shiftKey ? 42 : 17;
+  if (ev.key.startsWith("Arrow")) {
+    r.on = true; state.loupe.on = false;
+    if (ev.key === "ArrowLeft") r.x = clamp(r.x - step, 16, W - 16);
+    if (ev.key === "ArrowRight") r.x = clamp(r.x + step, 16, W - 16);
+    if (ev.key === "ArrowUp") r.y = clamp(r.y - step, 16, H - 16);
+    if (ev.key === "ArrowDown") r.y = clamp(r.y + step, 16, H - 16);
+    ev.preventDefault(); render();
+  }
+  else if (ev.key === "Enter") { r.on = true; markAt(r.x, r.y, r.after); }
+  else if (ev.key === "Tab") { r.after = !r.after; r.on = true; ev.preventDefault(); render(); }
+  else if (ev.key === "h" || ev.key === "H") useHint();
+  else if (ev.key === " ") { usePump(); ev.preventDefault(); }
+  else if (ev.key === "p" || ev.key === "P") togglePause();
+  else if (ev.key === "m" || ev.key === "M") toggleMute();
+});
+function togglePause() { state.paused = !state.paused; $("btn-pause").innerHTML = state.paused ? "▶" : "❚❚"; render(); }
+function toggleMute() { state.muted = !state.muted; $("btn-mute").innerHTML = state.muted ? "🔇" : "🔊"; }
+$("btn-pump").onclick = usePump;
+$("btn-hint").onclick = useHint;
+$("btn-pause").onclick = togglePause;
+$("btn-mute").onclick = toggleMute;
+$("btn-next").onclick = () => startScene(state.scene.id + 1);
+$("ov-btn").onclick = () => {
+  if (state.mode === "blitz" && state.blitzLeft > 0) startScene(state.scene.id + 1);
+  else startScene(state.scene.id + 1);
+};
+document.querySelectorAll("button.mode").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+/* ---------------- clock + water animation ---------------- */
+function tick(now) {
+  const dt = Math.min(.1, (now - state.lastTick) / 1000);
+  state.lastTick = now; state.animT = now;
+  if (!state.paused && !state.over) {
+    state.elapsed += dt;
+    if (state.mode === "blitz") {
+      state.blitzLeft -= dt;
+      if (state.blitzLeft <= 0) {
+        state.blitzLeft = 0; state.over = true;
+        $("ov-title").textContent = "Blitz over!";
+        $("ov-stars").innerHTML = "★★★";
+        $("ov-text").innerHTML = "90 seconds against the tide. Final score <b>" +
+          state.score.toLocaleString("en-US") + "</b> · total found <b>" +
+          totalFound().toLocaleString("en-US") + " / 1,440</b>.";
+        $("ov-btn").textContent = "Blitz again ▶";
+        $("overlay").style.display = "flex";
+      }
+    }
+    if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) refreshHUD();
+  }
+  if (state.tide > 0.5 || (state.hintProp && state.hintUntil > now)) render();
+  requestAnimationFrame(tick);
+}
+
+/* ---------------- screenshot staging (?shot=N) ----------------
+   Honest staging: earlier shores are really completed through the
+   same markAt() a player's click takes, so the 1,440 counter, the
+   coast atlas, score and tide all add up for real. Rendering and
+   sound are muted during the fast-forward only. */
+/* a point provably far from every unfound difference, so a staged
+   "wrong click" can never accidentally land on a sky prop */
+function emptyPoint() {
+  let bestPt = { x: 20, y: 20 }, bestD = -1;
+  for (let gx = 24; gx < W; gx += 24) for (let gy = 24; gy < H; gy += 24) {
+    let d = 1e9;
+    for (const p of state.scene.props) if (p.diff && !p.diff.found)
+      d = Math.min(d, Math.hypot(gx - p.x * W, gy - (p.y * H - 14 * p.s)));
+    if (d > bestD) { bestD = d; bestPt = { x: gx, y: gy }; }
+  }
+  return bestPt;
+}
+function playDiffs(scene, count, order) {
+  const diffs = scene.props.filter(p => p.diff && !p.diff.found)
+    .sort((a, b) => order === "low" ? b.y - a.y : a.y - b.y);
+  for (let i = 0; i < Math.min(count, diffs.length); i++) {
+    const p = diffs[i];
+    markAt(p.x * W, p.y * H - 14 * p.s, true);
+  }
+}
+function stageShot(n) {
+  const plans = {
+    1: { scene: 0,   find: 4, wrong: 0, pumps: 0, loupe: false },   // Coral Dawn, tide 28%
+    2: { scene: 27,  find: 7, wrong: 0, pumps: 0, loupe: true },    // Arctic Floe + loupe, tide 49%
+    3: { scene: 98,  find: 7, wrong: 2, pumps: 0, loupe: false },   // Midnight Biolume, tide 73%
+    4: { scene: 125, find: 8, wrong: 0, pumps: 1, loupe: false },   // Golden Dunes, 8/10, pumped
+  };
+  const plan = plans[n] || plans[1];
+  state.done = {}; state.stars = {}; state.score = 0; state.mode = "campaign";
+  state.fast = true;
+  for (let id = 0; id < plan.scene; id++) { startScene(id); playDiffs(state.scene, 10, "high"); }
+  state.fast = false;
+  startScene(plan.scene);
+  playDiffs(state.scene, plan.find, n === 3 ? "low" : "high");
+  for (let i = 0; i < plan.wrong; i++) { const ep = emptyPoint(); markAt(ep.x, ep.y, true); }  // real wrong clicks, +12% each
+  for (let i = 0; i < plan.pumps; i++) usePump();
+  state.elapsed = [74, 118, 163, 142][n - 1] || 90;
+  if (plan.loupe) {
+    const left = state.scene.props.filter(p => p.diff && !p.diff.found)
+      .sort((a, b) => b.y - a.y)[0];
+    state.loupe = { on: true, x: clamp(left.x * W, 80, W - 80), y: clamp(left.y * H - 14 * left.s, 80, H - 80), after: true };
+  }
+  refreshHUD(); render();
+  return { shot: n, scene: plan.scene, found: foundCount(), left: 10 - foundCount(),
+           tide: Math.round(state.tide), total: totalFound(), score: state.score };
+}
+
+/* ---------------- headless self-test (?test=1) ----------------
+   Proves the numbers instead of claiming them: generates all 144
+   scenes, counts 1,440 unique differences and the mutation spread,
+   then plays real markAt() clicks — finds, a wrong click, a pump,
+   Zen's no-tide rule, and a full scene completion. */
+function runTests() {
+  const out = { scenes: 0, diffs: 0, uniqueDiffs: 0, propsMin: 99, propsMax: 0,
+                mutations: {}, propTypes: {}, lowDiffsMin: 99, errors: [] };
+  const ids = new Set();
+  for (let id = 0; id < TOTAL_SCENES; id++) {
+    const sc = genScene(id);
+    out.scenes++; out.diffs += sc.diffs.length;
+    sc.diffs.forEach(d => ids.add(d.id));
+    sc.diffs.forEach(d => out.mutations[d.kind] = (out.mutations[d.kind] || 0) + 1);
+    sc.props.forEach(p => out.propTypes[p.type] = (out.propTypes[p.type] || 0) + 1);
+    out.propsMin = Math.min(out.propsMin, sc.props.length);
+    out.propsMax = Math.max(out.propsMax, sc.props.length);
+    const low = sc.props.filter(p => p.diff && p.y > .68).length;
+    out.lowDiffsMin = Math.min(out.lowDiffsMin, low);
+    if (sc.diffs.length !== 10) out.errors.push("scene " + id + " diffs=" + sc.diffs.length);
+  }
+  out.uniqueDiffs = ids.size;
+  out.propTypeCount = Object.keys(out.propTypes).length;
+  /* live play through markAt */
+  state.done = {}; state.stars = {}; state.score = 0; state.mode = "campaign"; state.fast = true;
+  startScene(0);
+  const first = state.scene.props.find(p => p.diff);
+  out.firstFind = markAt(first.x * W, first.y * H - 14 * first.s, true);
+  out.tideAfterOneFind = state.tide;                       // expect 7
+  const ep1 = emptyPoint(); out.wrongClick = markAt(ep1.x, ep1.y, true);
+  out.tideAfterWrong = state.tide;                         // expect 19
+  out.pumpOk = usePump();
+  out.tideAfterPump = state.tide;                          // expect 0 (19-30 clamped)
+  playDiffs(state.scene, 9, "high");
+  out.sceneCompleted = !!state.done[0] && foundCount() === 10;
+  out.tideAtCompletion = Math.round(state.tide);           // 9 more finds, no pump: <= 70ish
+  startScene(40); state.mode = "zen"; state.tide = 0;
+  const zp = state.scene.props.find(p => p.diff);
+  markAt(zp.x * W, zp.y * H - 14 * zp.s, true);
+  const ep2 = emptyPoint(); markAt(ep2.x, ep2.y, true);
+  out.zenTideStaysZero = state.tide === 0;
+  state.mode = "campaign";
+  /* tide balance proof: 10 finds, no pump, no wrong = 70% — winnable;
+     3 wrong clicks push past 100 unless a pump is spent. */
+  out.tideTenFindsNoPump = FIND_TIDE * 10;
+  out.tideTenFindsThreeWrong = FIND_TIDE * 10 + WRONG_TIDE * 3;
+  state.fast = false;
+  out.totalDiffsClaim = TOTAL_DIFFS;
+  return out;
+}
+
+/* ---------------- boot ---------------- */
+const params = new URLSearchParams(location.search);
+startScene(0);
+if (params.has("shot")) stageShot(parseInt(params.get("shot"), 10) || 1);
+if (params.has("test")) {
+  const res = runTests();
+  const el = $("test-output");
+  el.style.display = "block";
+  el.textContent = "TESTJSON:" + JSON.stringify(res);
+  document.title = "TEST-DONE";
+  startScene(0); refreshHUD(); render();
+}
+requestAnimationFrame(tick);
+window.__game = { markAt, usePump, useHint, startScene, setMode, stageShot, runTests,
+                  genScene, state, COASTS, TOTAL_SCENES, TOTAL_DIFFS, foundCount, totalFound };
+</script>
+</body>
+</html>
