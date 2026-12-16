@@ -2,7 +2,7 @@
 // `node main.ts` copies game/ and screenshots/ into /output (or
 // $MAKEFUN_OUTPUT_DIR) and writes dossier.json via vendor/makefun-game.ts.
 // Deterministic: same repository in, same bytes out, every run.
-// 144 shores, 1,440 differences — and the tide waits for no build step.
+// 288 shores, 2,880 differences, 6 modes — and the tide waits for no build step.
 import { cpSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,4 +31,4 @@ for (const dir of ['game', 'screenshots']) {
   console.log(`${dir}/: ${files.length} file(s), ${bytes} bytes`);
 }
 console.log(`dossier.json written: ${dossier.length} bytes -> ${join(out, 'dossier.json')}`);
-console.log('144 shores, 1,440 differences — shoreline sealed before the tide took it.');
+console.log('288 shores, 2,880 differences, 6 modes — shoreline sealed before the tide took it.');
